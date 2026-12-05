@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bayou Pixel Lab — Pristine Photo & AI Listing Studio</title>
+  <style>
+    :root {
+      --bg-base: #070a11;
+      --bg-panel: #0d121d;
+      --bg-card: #131a29;
+      --bg-input: #0a0e17;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-gold: rgba(212, 175, 55, 0.42);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --gold: #d4af37;
+      --gold-light: #f3d576;
+      --indigo: #6366f1;
+      --emerald: #10b981;
+      --radius-xl: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-luxury: 0 24px 50px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(99, 102, 241, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(212, 175, 55, 0.11), transparent 34%),
+        var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .shell {
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 24px 20px 56px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 24px;
+      margin-bottom: 24px;
+      background: linear-gradient(180deg, rgba(19, 26, 41, 0.92), rgba(13, 18, 29, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-luxury);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .aperture-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid var(--border-gold);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.18);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.28rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #ffffff, var(--gold-light));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .badge-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      border: 1px solid var(--border-gold);
+      color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.08);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.3fr 0.95fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 22px;
+      box-shadow: var(--shadow-luxury);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--text-main);
+    }
+
+    .meta-tag {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .upload-zone {
+      border: 1.5px dashed rgba(212, 175, 55, 0.45);
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.02);
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      margin-bottom: 16px;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.07);
+    }
+
+    .upload-zone strong {
+      display: block;
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    .upload-zone span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .stage-wrap {
+      position: relative;
+      height: 390px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #090d16;
+      background-image:
+        linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.035) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.035) 75%);
+      background-size: 22px 22px;
+      background-position: 0 0, 0 11px, 11px -11px, -11px 0;
+      margin-bottom: 18px;
+    }
+
+    .empty-prompt {
+      text-align: center;
+      max-width: 340px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: rgba(13, 18, 29, 0.88);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    canvas#studioCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      display: none;
+      transition: transform 0.12s ease-out;
+      transform-origin: center center;
+      border-radius: 4px;
+    }
+
+    .crop-frame {
+      position: absolute;
+      border: 2px solid var(--gold-light);
+      box-shadow: 0 0 0 9999px rgba(4, 6, 12, 0.62);
+      border-radius: 6px;
+      display: none;
+      pointer-events: none;
+    }
+
+    .crop-frame.active { display: block; }
+
+    .crop-toolbar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px solid var(--border-gold);
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      font-size: 0.82rem;
+    }
+
+    .crop-toolbar.active { display: flex; }
+
+    .sub-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .sub-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold-light);
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sliders-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .sliders-2col { grid-template-columns: 1fr; }
+    }
+
+    .slider-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 5px;
+    }
+
+    .slider-item label span {
+      color: var(--gold-light);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .bg-swatches {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .swatch-btn:hover {
+      border-color: var(--gold);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .swatch-btn.active {
+      border-color: var(--gold-light);
+      background: rgba(212, 175, 55, 0.14);
+    }
+
+    .swatch-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.28);
+      flex-shrink: 0;
+    }
+
+    .custom-bg-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="color"] {
+      width: 36px;
+      height: 32px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .btn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .btn-bar + .btn-bar { margin-top: 10px; }
+
+    button.btn {
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #182134;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button.btn:hover:not(:disabled) {
+      border-color: rgba(255,255,255,0.28);
+      background: #202c44;
+    }
+
+    button.btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    button.btn-gold {
+      background: linear-gradient(135deg, var(--gold), #b88e1e);
+      border-color: var(--gold-light);
+      color: #090d16;
+      font-weight: 700;
+    }
+
+    button.btn-gold:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    button.btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      border-color: #34d399;
+      color: #04130d;
+      font-weight: 700;
+    }
+
+    button.btn-emerald:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 540px) {
+      .mode-grid { grid-template-columns: 1fr; }
+    }
+
+    .mode-card {
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-card:hover {
+      border-color: rgba(212, 175, 55, 0.45);
+    }
+
+    .mode-card.active {
+      border-color: var(--gold-light);
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.16), rgba(19, 26, 41, 0.95));
+      box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.25);
+    }
+
+    .mode-card strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--text-main);
+    }
+
+    .mode-card span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .field { margin-bottom: 14px; }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .field input[type="text"], .field textarea, select.dark-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .field input[type="text"]:focus, .field textarea:focus, select.dark-select:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+    }
+
+    .field textarea {
+      min-height: 225px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .status-toast {
+      margin-top: 10px;
+      min-height: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--gold-light);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="aperture-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f3d576" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="14.31" y1="8" x2="20.05" y2="17.94"></line>
+            <line x1="9.69" y1="8" x2="21.17" y2="8"></line>
+            <line x1="7.38" y1="12" x2="13.12" y2="2.06"></line>
+            <line x1="9.69" y1="16" x2="3.95" y2="6.06"></line>
+            <line x1="14.31" y1="16" x2="2.83" y2="16"></line>
+            <line x1="16.62" y1="12" x2="10.88" y2="21.94"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>Bayou Pixel Lab</h1>
+          <p>Pristine Photo Enhancement, Custom Studio Backdrops &amp; Automatic AI Listing Copy</p>
+        </div>
+      </div>
+      <div class="badge-group">
+        <span class="pill">Live Photo Analysis</span>
+        <span class="pill">Backdrop Studio</span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT: PHOTO & BACKDROP STUDIO -->
+      <section class="panel" aria-label="Photo & Backdrop Studio">
+        <div class="panel-head">
+          <h2>1. Photo &amp; Backdrop Studio</h2>
+          <span id="imageMeta" class="meta-tag">No photo uploaded</span>
+        </div>
+
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+        <div id="uploadZone" class="upload-zone" role="button" tabindex="0">
+          <strong>Click to upload or drag &amp; drop your photo</strong>
+          <span>Automatically calibrates tone &amp; generates your ready-to-post listing copy</span>
+        </div>
+
+        <div class="stage-wrap" id="stageWrap">
+          <div id="emptyPrompt" class="empty-prompt">
+            Drop a photo above to unlock instant retouching, background replacement, and automatic listing text.
+          </div>
+          <canvas id="studioCanvas"></canvas>
+          <div id="cropFrame" class="crop-frame"></div>
+        </div>
+
+        <div id="cropToolbar" class="crop-toolbar">
+          <strong style="color: var(--gold-light);">Crop Frame:</strong>
+          <select id="cropRatio" class="dark-select" style="width: auto; padding: 5px 10px; font-size: 0.82rem;">
+            <option value="free">Free Frame</option>
+            <option value="1">1:1 Square</option>
+            <option value="1.3333">4:3 Standard</option>
+            <option value="1.7777">16:9 Widescreen</option>
+          </select>
+          <button type="button" id="applyCropBtn" class="btn btn-gold" style="padding: 6px 12px;">Apply Crop</button>
+          <button type="button" id="cancelCropBtn" class="btn" style="padding: 6px 12px;">Cancel</button>
+        </div>
+
+        <!-- LIGHT, COLOR & ZOOM -->
+        <div class="sub-section">
+          <div class="sub-title">
+            <span>Light, Color &amp; Framing</span>
+            <button type="button" id="neutralizeBlueBtn" class="btn" style="padding: 4px 10px; font-size: 0.75rem;" disabled>Fix Cool / Blue Tint</button>
+          </div>
+          <div class="sliders-2col">
+            <div class="slider-item">
+              <label for="warmthRange">Warmth / Color Balance <span id="warmthVal">0</span></label>
+              <input id="warmthRange" type="range" min="-45" max="45" step="1" value="0" />
+            </div>
+            <div class="slider-item">
+              <label for="brightnessRange">Exposure / Brightness <span id="brightnessVal">0</span></label>
+              <input id="brightnessRange" type="range" min="-45" max="45" step="1" value="0" />
+            </div>
+            <div class="slider-item">
+              <label for="contrastRange">Clarity / Contrast <span id="contrastVal">0</span></label>
+              <input id="contrastRange" type="range" min="-30" max="45" step="1" value="0" />
+            </div>
+            <div class="slider-item">
+              <label for="zoomRange">Zoom Preview <span id="zoomVal">100%</span></label>
+              <input id="zoomRange" type="range" min="50" max="240" step="5" value="100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BACKGROUND REMOVAL & STUDIO BACKDROP REPLACEMENT -->
+        <div class="sub-section">
+          <div class="sub-title">
+            <span>Background &amp; Studio Backdrop</span>
+            <span style="font-size: 0.75rem; color: var(--text-muted); text-transform: none; letter-spacing: 0;">Cutout + optional backdrop</span>
+          </div>
+
+          <div class="sliders-2col" style="align-items: end; margin-bottom: 10px;">
+            <div class="slider-item">
+              <label for="toleranceRange">Cutout Edge Tolerance <span id="toleranceVal">38</span></label>
+              <input id="toleranceRange" type="range" min="8" max="125" step="1" value="38" />
+            </div>
+            <div class="btn-bar">
+              <button type="button" id="removeBgBtn" class="btn btn-gold" disabled>Remove Background</button>
+              <button type="button" id="restoreBgBtn" class="btn" disabled>Restore Original BG</button>
+            </div>
+          </div>
+
+          <div class="bg-swatches" id="bgSwatches">
+            <button type="button" class="swatch-btn active" data-bg="transparent">
+              <span class="swatch-dot" style="background: repeating-conic-gradient(#64748b 0% 25%, #1e293b 0% 50%) 50% / 8px 8px;"></span>
+              Transparent
+            </button>
+            <button type="button" class="swatch-btn" data-bg="#ffffff">
+              <span class="swatch-dot" style="background: #ffffff;"></span>
+              Studio White
+            </button>
+            <button type="button" class="swatch-btn" data-bg="#f5f0e6">
+              <span class="swatch-dot" style="background: #f5f0e6;"></span>
+              Warm Cream
+            </button>
+            <button type="button" class="swatch-btn" data-bg="#0f172a">
+              <span class="swatch-dot" style="background: #0f172a;"></span>
+              Midnight Slate
+            </button>
+            <button type="button" class="swatch-btn" data-bg="linear-gradient(135deg, #1e293b 0%, #090d16 100%)">
+              <span class="swatch-dot" style="background: linear-gradient(135deg, #334155, #090d16);"></span>
+              Luxury Obsidian
+            </button>
+            <button type="button" class="swatch-btn" data-bg="linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%)">
+              <span class="swatch-dot" style="background: linear-gradient(135deg, #f1f5f9, #cbd5e1);"></span>
+              Soft Gallery
+            </button>
+          </div>
+
+          <div class="custom-bg-row">
+            <label for="customBgColor" style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Custom Backdrop Color:</label>
+            <input type="color" id="customBgColor" value="#1e293b" />
+            <button type="button" id="applyCustomColorBtn" class="btn" style="padding: 6px 11px; font-size: 0.78rem;">Apply Custom Color</button>
+            <button type="button" id="uploadBgBtn" class="btn" style="padding: 6px 11px; font-size: 0.78rem;">Upload Backdrop Image</button>
+            <input type="file" id="bgFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+          </div>
+        </div>
+
+        <!-- ACTION & EXPORT BAR -->
+        <div class="btn-bar">
+          <button type="button" id="autoEnhanceBtn" class="btn btn-gold" disabled>Auto-Enhance</button>
+          <button type="button" id="cropToggleBtn" class="btn" disabled>Crop</button>
+          <button type="button" id="resetBtn" class="btn" disabled>Reset All</button>
+        </div>
+        <div class="btn-bar">
+          <button type="button" id="downloadSampleBtn" class="btn" disabled>Download Sample (Watermarked)</button>
+          <button type="button" id="downloadCleanBtn" class="btn btn-emerald" disabled>Lock In &amp; Download Clean PNG</button>
+        </div>
+      </section>
+
+      <!-- RIGHT: AUTOMATIC AI LISTING & POST GENERATOR -->
+      <section class="panel" aria-label="AI Listing & Post Studio">
+        <div class="panel-head">
+          <h2>2. Automatic Listing &amp; Post Copy</h2>
+          <span class="meta-tag">Auto-updates on upload</span>
+        </div>
+
+        <div class="mode-grid" id="modeGrid">
+          <button type="button" class="mode-card active" data-mode="Item Seller Boost">
+            <strong>Item Seller Boost</strong>
+            <span>Facebook Marketplace, eBay &amp; local resale</span>
+          </button>
+          <button type="button" class="mode-card" data-mode="Real Estate Polish">
+            <strong>Real Estate Polish</strong>
+            <span>Property listings, curb appeal &amp; interiors</span>
+          </button>
+          <button type="button" class="mode-card" data-mode="Fine Art & Wildlife">
+            <strong>Fine Art &amp; Wildlife</strong>
+            <span>Gallery prints, nature &amp; Bayou Wonder drops</span>
+          </button>
+          <button type="button" class="mode-card" data-mode="Everyday Social Post">
+            <strong>Everyday Social Post</strong>
+            <span>Instagram, Facebook &amp; promo captions</span>
+          </button>
+        </div>
+
+        <div class="field">
+          <label for="itemTitleInput">Subject / Item Name (Auto-detected or custom)</label>
+          <input
+            id="itemTitleInput"
+            type="text"
+            placeholder="Auto-fills when you drop a photo, or type item details here..."
+          />
+        </div>
+
+        <div class="field">
+          <label for="priceConditionInput">Price / Condition / Location (Optional)</label>
+          <input
+            id="priceConditionInput"
+            type="text"
+            placeholder="e.g., $85 • Like New • Lafayette, LA pickup"
+          />
+        </div>
+
+        <div class="btn-bar" style="margin-bottom: 14px;">
+          <button type="button" id="regenerateBtn" class="btn btn-gold">Regenerate Listing</button>
+          <button type="button" id="copyBtn" class="btn">Copy Ready-to-Post Text</button>
+        </div>
+
+        <div class="field" style="margin-bottom: 0;">
+          <label for="listingOutput">Ready-to-Post Title, Description &amp; Hashtags</label>
+          <textarea
+            id="listingOutput"
+            placeholder="Upload a photo on the left — your complete post title, description, and hashtags generate here automatically..."
+          ></textarea>
+          <div id="statusToast" class="status-toast" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const uploadZone = document.getElementById("uploadZone");
+    const canvas = document.getElementById("studioCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const emptyPrompt = document.getElementById("emptyPrompt");
+    const imageMeta = document.getElementById("imageMeta");
+
+    const warmthRange = document.getElementById("warmthRange");
+    const warmthVal = document.getElementById("warmthVal");
+    const brightnessRange = document.getElementById("brightnessRange");
+    const brightnessVal = document.getElementById("brightnessVal");
+    const contrastRange = document.getElementById("contrastRange");
+    const contrastVal = document.getElementById("contrastVal");
+    const zoomRange = document.getElementById("zoomRange");
+    const zoomVal = document.getElementById("zoomVal");
+    const toleranceRange = document.getElementById("toleranceRange");
+    const toleranceVal = document.getElementById("toleranceVal");
+
+    const neutralizeBlueBtn = document.getElementById("neutralizeBlueBtn");
+    const removeBgBtn = document.getElementById("removeBgBtn");
+    const restoreBgBtn = document.getElementById("restoreBgBtn");
+    const autoEnhanceBtn = document.getElementById("autoEnhanceBtn");
+    const cropToggleBtn = document.getElementById("cropToggleBtn");
+    const cropToolbar = document.getElementById("cropToolbar");
+    const cropFrame = document.getElementById("cropFrame");
+    const cropRatio = document.getElementById("cropRatio");
+    const applyCropBtn = document.getElementById("applyCropBtn");
+    const cancelCropBtn = document.getElementById("cancelCropBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const downloadSampleBtn = document.getElementById("downloadSampleBtn");
+    const downloadCleanBtn = document.getElementById("downloadCleanBtn");
+
+    const bgSwatches = document.getElementById("bgSwatches");
+    const customBgColor = document.getElementById("customBgColor");
+    const applyCustomColorBtn = document.getElementById("applyCustomColorBtn");
+    const uploadBgBtn = document.getElementById("uploadBgBtn");
+    const bgFileInput = document.getElementById("bgFileInput");
+
+    const modeGrid = document.getElementById("modeGrid");
+    const itemTitleInput = document.getElementById("itemTitleInput");
+    const priceConditionInput = document.getElementById("priceConditionInput");
+    const regenerateBtn = document.getElementById("regenerateBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const listingOutput = document.getElementById("listingOutput");
+    const statusToast = document.getElementById("statusToast");
+
+    let originalDataUrl = null;
+    let sourcePixels = null; // Stores current cropped/enhanced foreground with original alpha
+    let alphaMask = null;    // Uint8Array storing cutout transparency
+    let selectedBackdrop = "transparent"; // "transparent", hex color, CSS gradient, or HTMLImageElement
+    let selectedMode = "Item Seller Boost";
+    let currentFileName = "bayou-pixel-photo";
+    let hasImage = false;
+    let photoAnalysis = null;
+
+    function toast(msg) {
+      statusToast.textContent = msg;
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => { statusToast.textContent = ""; }, 3200);
+    }
+
+    function setButtonsEnabled(enabled) {
+      neutralizeBlueBtn.disabled = !enabled;
+      removeBgBtn.disabled = !enabled;
+      restoreBgBtn.disabled = !enabled;
+      autoEnhanceBtn.disabled = !enabled;
+      cropToggleBtn.disabled = !enabled;
+      resetBtn.disabled = !enabled;
+      downloadSampleBtn.disabled = !enabled;
+      downloadCleanBtn.disabled = !enabled;
+      hasImage = enabled;
+    }
+
+    function updateZoom() {
+      const z = Number(zoomRange.value);
+      zoomVal.textContent = `${z}%`;
+      canvas.style.transform = `scale(${z / 100})`;
+    }
+
+    zoomRange.addEventListener("input", updateZoom);
+    toleranceRange.addEventListener("input", () => {
+      toleranceVal.textContent = toleranceRange.value;
+    });
+
+    function drawBackdropOnContext(targetCtx, w, h) {
+      if (!selectedBackdrop || selectedBackdrop === "transparent") return;
+
+      if (selectedBackdrop instanceof HTMLImageElement) {
+        const imgRatio = selectedBackdrop.width / selectedBackdrop.height;
+        const canvasRatio = w / h;
+        let dw = w, dh = h, dx = 0, dy = 0;
+        if (imgRatio > canvasRatio) {
+          dw = h * imgRatio;
+          dx = (w - dw) / 2;
+        } else {
+          dh = w / imgRatio;
+          dy = (h - dh) / 2;
+        }
+        targetCtx.drawImage(selectedBackdrop, dx, dy, dw, dh);
+        return;
+      }
+
+      if (typeof selectedBackdrop === "string" && selectedBackdrop.startsWith("linear-gradient")) {
+        const colors = selectedBackdrop.match(/#[0-9a-fA-F]{6}/g) || ["#1e293b", "#090d16"];
+        const grad = targetCtx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, colors[0]);
+        grad.addColorStop(1, colors[1] || colors[0]);
+        targetCtx.fillStyle = grad;
+        targetCtx.fillRect(0, 0, w, h);
+        return;
+      }
+
+      targetCtx.fillStyle = selectedBackdrop;
+      targetCtx.fillRect(0, 0, w, h);
+    }
+
+    function renderComposite() {
+      if (!hasImage || !sourcePixels) return;
+      const w = sourcePixels.width;
+      const h = sourcePixels.height;
+
+      const warmth = Number(warmthRange.value);
+      const bright = Number(brightnessRange.value);
+      const contrast = Number(contrastRange.value);
+      warmthVal.textContent = warmth;
+      brightnessVal.textContent = bright;
+      contrastVal.textContent = contrast;
+
+      const contrastFactor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+
+      // Build adjusted foreground on an offscreen canvas so alpha compositing works cleanly over backdrops
+      const fgCanvas = document.createElement("canvas");
+      fgCanvas.width = w;
+      fgCanvas.height = h;
+      const fgCtx = fgCanvas.getContext("2d");
+
+      const fgData = new ImageData(new Uint8ClampedArray(sourcePixels.data), w, h);
+      const d = fgData.data;
+
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const a = alphaMask ? alphaMask[p] : d[i + 3];
+        d[i + 3] = a;
+        if (a === 0) continue;
+
+        let r = d[i] + bright + warmth;
+        let g = d[i + 1] + bright;
+        let b = d[i + 2] + bright - warmth;
+
+        r = contrastFactor * (r - 128) + 128;
+        g = contrastFactor * (g - 128) + 128;
+        b = contrastFactor * (b - 128) + 128;
+
+        d[i] = Math.max(0, Math.min(255, r));
+        d[i + 1] = Math.max(0, Math.min(255, g));
+        d[i + 2] = Math.max(0, Math.min(255, b));
+      }
+
+      fgCtx.putImageData(fgData, 0, 0);
+
+      ctx.clearRect(0, 0, w, h);
+      drawBackdropOnContext(ctx, w, h);
+      ctx.drawImage(fgCanvas, 0, 0);
+    }
+
+    warmthRange.addEventListener("input", renderComposite);
+    brightnessRange.addEventListener("input", renderComposite);
+    contrastRange.addEventListener("input", renderComposite);
+
+    neutralizeBlueBtn.addEventListener("click", () => {
+      if (!hasImage) return;
+      warmthRange.value = Math.min(45, Number(warmthRange.value) + 14);
+      brightnessRange.value = Math.min(45, Number(brightnessRange.value) + 4);
+      renderComposite();
+      toast("Neutralized cool blue tint with warm daylight balance.");
+    });
+
+    function analyzeImageToneAndSubject(imgData, rawFilename) {
+      const d = imgData.data;
+      let rSum = 0, gSum = 0, bSum = 0, lumSum = 0, count = 0;
+      for (let i = 0; i < d.length; i += 16) {
+        if (d[i + 3] < 128) continue;
+        const r = d[i], g = d[i + 1], b = d[i + 2];
+        rSum += r; gSum += g; bSum += b;
+        lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
+        count++;
+      }
+
+      const avgR = count ? rSum / count : 128;
+      const avgG = count ? gSum / count : 128;
+      const avgB = count ? bSum / count : 128;
+      const avgLum = count ? lumSum / count : 128;
+
+      let colorProfile = "crisp, true-to-life color";
+      let hasBlueCast = false;
+      if (avgB > avgR + 18 && avgB > avgG + 12) {
+        colorProfile = "cool natural tones";
+        hasBlueCast = true;
+      } else if (avgG > avgR + 12 && avgG > avgB + 12) {
+        colorProfile = "rich outdoor greens";
+      } else if (avgR > avgG + 18 && avgR > avgB + 22) {
+        colorProfile = "warm golden lighting";
+      }
+
+      const lighting = avgLum > 165 ? "bright, sunlit" : avgLum < 85 ? "dramatic low-light" : "clean, well-balanced";
+      const ratio = imgData.width / Math.max(1, imgData.height);
+      const framing = ratio > 1.2 ? "wide landscape" : ratio < 0.85 ? "vertical portrait" : "centered square";
+
+      const base = rawFilename.replace(/\.[^/.]+$/, "");
+      const isGeneric = /^(img|pxl|dsc|photo|image|screenshot|snap|vid|cam)[-_ ]?\d+/i.test(base) || /^\d+$/.test(base);
+      const cleanedName = isGeneric
+        ? ""
+        : base.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().replace(/\w/g, c => c.toUpperCase());
+
+      return { colorProfile, lighting, framing, cleanedName, hasBlueCast };
+    }
+
+    function generateListingCopy(fromUpload = false) {
+      const info = photoAnalysis || { colorProfile: "clean natural color", lighting: "bright", framing: "studio" };
+      const subjectInput = itemTitleInput.value.trim();
+      const extraDetails = priceConditionInput.value.trim();
+      const subject = subjectInput || (hasImage ? `${info.lighting.replace(/^./, c => c.toUpperCase())} ${info.framing} photo` : "Featured Item");
+      const detailLine = extraDetails ? `
+Details: ${extraDetails}` : "";
+
+      const copyMap = {
+        "Item Seller Boost": {
+          title: `${subject} — Clean Condition, Ready Today`,
+          body: `${subject} presented in ${info.lighting} lighting with ${info.colorProfile}. Clean, well-maintained, and ready for immediate pickup or fast shipping.${detailLine}
+
+Message with any questions or to arrange pickup.`,
+          tags: "#forsale #marketplace #localpickup #cleancondition #greatdeal"
+        },
+        "Real Estate Polish": {
+          title: `${subject} — Bright, Inviting Space & Standout Presentation`,
+          body: `Featured view of ${subject}, captured in ${info.lighting} light with ${info.colorProfile}. Showcases clean lines, open feel, and strong visual appeal.${detailLine}
+
+Reach out today for full details or to schedule a private showing.`,
+          tags: "#realestate #propertylisting #homeforsale #curbappeal #justlisted"
+        },
+        "Fine Art & Wildlife": {
+          title: `${subject} — Fine Art & Nature Print Edition`,
+          body: `A ${info.framing} composition highlighting ${info.lighting} light and ${info.colorProfile}. Finely detailed for crisp wall art, home decor, or collector display.${detailLine}`,
+          tags: "#fineart #naturephotography #wildlifeprint #wallart #bayoupixellab"
+        },
+        "Everyday Social Post": {
+          title: `Spotlight: ${subject}`,
+          body: `Freshly tuned in ${info.lighting} light with ${info.colorProfile} — polished and ready to share.${detailLine}
+
+Drop a comment or send a message for availability and details!`,
+          tags: "#featured #newpost #behindthelens #shopsmall #bayoupixellab"
+        }
+      };
+
+      const selected = copyMap[selectedMode] || copyMap["Item Seller Boost"];
+      listingOutput.value = `Title:
+${selected.title}
+
+Description:
+${selected.body}
+
+Hashtags:
+${selected.tags}`;
+      toast(fromUpload ? "Photo loaded & listing copy auto-generated!" : `Updated copy for ${selectedMode}.`);
+    }
+
+    function loadPhoto(dataUrl, rawName, isInitialUpload = false) {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1400;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          const scale = Math.min(maxDim / w, maxDim / h);
+          w = Math.round(w * scale);
+          h = Math.round(h * scale);
+        }
+
+        const temp = document.createElement("canvas");
+        temp.width = w;
+        temp.height = h;
+        const tctx = temp.getContext("2d");
+        tctx.drawImage(img, 0, 0, w, h);
+
+        sourcePixels = tctx.getImageData(0, 0, w, h);
+        alphaMask = new Uint8Array(w * h);
+        for (let i = 0, p = 0; i < sourcePixels.data.length; i += 4, p++) {
+          alphaMask[p] = sourcePixels.data[i + 3];
+        }
+
+        canvas.width = w;
+        canvas.height = h;
+        emptyPrompt.style.display = "none";
+        canvas.style.display = "block";
+        imageMeta.textContent = `${w} × ${h}px`;
+
+        warmthRange.value = 0;
+        brightnessRange.value = 0;
+        contrastRange.value = 0;
+        zoomRange.value = 100;
+        updateZoom();
+        exitCropMode();
+        setButtonsEnabled(true);
+        renderComposite();
+
+        if (rawName) {
+          currentFileName = rawName.replace(/\.[^/.]+$/, "") || "bayou-pixel-photo";
+          photoAnalysis = analyzeImageToneAndSubject(sourcePixels, rawName);
+          if (photoAnalysis.cleanedName) {
+            itemTitleInput.value = photoAnalysis.cleanedName;
+          }
+        }
+
+        if (isInitialUpload) {
+          generateListingCopy(true);
+        }
+      };
+      img.src = dataUrl;
+    }
+
+    function handleUploadedFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        toast("Please choose a valid JPG, PNG, or WebP image.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        originalDataUrl = e.target.result;
+        loadPhoto(originalDataUrl, file.name, true);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    uploadZone.addEventListener("click", () => fileInput.click());
+    uploadZone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleUploadedFile(e.target.files[0]);
+      }
+    });
+
+    ["dragenter", "dragover"].forEach(evt => {
+      uploadZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        uploadZone.classList.add("dragover");
+      });
+    });
+
+    ["dragleave", "drop"].forEach(evt => {
+      uploadZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove("dragover");
+      });
+    });
+
+    uploadZone.addEventListener("drop", (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleUploadedFile(f);
+    });
+
+    // Edge-connected flood fill background removal so interior subject colors stay protected
+    removeBgBtn.addEventListener("click", () => {
+      if (!hasImage || !sourcePixels) return;
+      const w = sourcePixels.width;
+      const h = sourcePixels.height;
+      const d = sourcePixels.data;
+      const tol = Number(toleranceRange.value) * 2.1;
+
+      // Sample 4 corner pixels to handle varying edge backgrounds
+      const corners = [
+        0,
+        (w - 1) * 4,
+        ((h - 1) * w) * 4,
+        ((h - 1) * w + (w - 1)) * 4
+      ];
+
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let head = 0, tail = 0;
+
+      function matchesCorner(idx4) {
+        const r = d[idx4], g = d[idx4 + 1], b = d[idx4 + 2];
+        for (let c = 0; c < corners.length; c++) {
+          const ci = corners[c];
+          const dist = Math.sqrt((r - d[ci]) ** 2 + (g - d[ci + 1]) ** 2 + (b - d[ci + 2]) ** 2);
+          if (dist <= tol) return true;
+        }
+        return false;
+      }
+
+      // Seed border pixels
+      for (let x = 0; x < w; x++) {
+        const top = x;
+        const bot = (h - 1) * w + x;
+        if (!visited[top] && matchesCorner(top * 4)) { visited[top] = 1; queue[tail++] = top; }
+        if (!visited[bot] && matchesCorner(bot * 4)) { visited[bot] = 1; queue[tail++] = bot; }
+      }
+      for (let y = 0; y < h; y++) {
+        const left = y * w;
+        const right = y * w + (w - 1);
+        if (!visited[left] && matchesCorner(left * 4)) { visited[left] = 1; queue[tail++] = left; }
+        if (!visited[right] && matchesCorner(right * 4)) { visited[right] = 1; queue[tail++] = right; }
+      }
+
+      while (head < tail) {
+        const p = queue[head++];
+        alphaMask[p] = 0;
+        const px = p % w;
+        const py = (p - px) / w;
+
+        const neighbors = [];
+        if (px > 0) neighbors.push(p - 1);
+        if (px < w - 1) neighbors.push(p + 1);
+        if (py > 0) neighbors.push(p - w);
+        if (py < h - 1) neighbors.push(p + w);
+
+        for (let n = 0; n < neighbors.length; n++) {
+          const np = neighbors[n];
+          if (!visited[np] && matchesCorner(np * 4)) {
+            visited[np] = 1;
+            queue[tail++] = np;
+          }
+        }
+      }
+
+      // If no backdrop is chosen yet, suggest Studio White or keep Transparent
+      renderComposite();
+      toast("Background removed! Pick any studio backdrop swatch below or keep transparent.");
+    });
+
+    restoreBgBtn.addEventListener("click", () => {
+      if (!hasImage || !alphaMask) return;
+      alphaMask.fill(255);
+      renderComposite();
+      toast("Original photo background restored.");
+    });
+
+    bgSwatches.addEventListener("click", (e) => {
+      const btn = e.target.closest(".swatch-btn");
+      if (!btn) return;
+      bgSwatches.querySelectorAll(".swatch-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedBackdrop = btn.dataset.bg;
+      if (hasImage) {
+        renderComposite();
+        toast("Backdrop updated.");
+      }
+    });
+
+    applyCustomColorBtn.addEventListener("click", () => {
+      bgSwatches.querySelectorAll(".swatch-btn").forEach(b => b.classList.remove("active"));
+      selectedBackdrop = customBgColor.value;
+      if (hasImage) {
+        renderComposite();
+        toast(`Applied custom backdrop ${selectedBackdrop}.`);
+      }
+    });
+
+    uploadBgBtn.addEventListener("click", () => bgFileInput.click());
+    bgFileInput.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f || !f.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const bgImg = new Image();
+        bgImg.onload = () => {
+          bgSwatches.querySelectorAll(".swatch-btn").forEach(b => b.classList.remove("active"));
+          selectedBackdrop = bgImg;
+          if (hasImage) {
+            renderComposite();
+            toast("Custom backdrop image applied.");
+          }
+        };
+        bgImg.src = ev.target.result;
+      };
+      reader.readAsDataURL(f);
+    });
+
+    autoEnhanceBtn.addEventListener("click", () => {
+      if (!hasImage) return;
+      contrastRange.value = Math.min(45, Number(contrastRange.value) + 14);
+      brightnessRange.value = Math.min(45, Number(brightnessRange.value) + 5);
+      warmthRange.value = Math.min(45, Number(warmthRange.value) + 4);
+      renderComposite();
+      toast("Auto-enhanced clarity, exposure & warmth.");
+    });
+
+    function updateCropFrame() {
+      const stageRect = document.getElementById("stageWrap").getBoundingClientRect();
+      const ratioVal = cropRatio.value;
+      const pad = 28;
+      const maxW = Math.max(80, stageRect.width - pad * 2);
+      const maxH = Math.max(80, stageRect.height - pad * 2);
+
+      let w = maxW, h = maxH;
+      if (ratioVal !== "free") {
+        const r = Number(ratioVal);
+        if (w / h > r) w = h * r;
+        else h = w / r;
+      }
+
+      cropFrame.style.width = `${Math.round(w)}px`;
+      cropFrame.style.height = `${Math.round(h)}px`;
+      cropFrame.style.left = `${Math.round((stageRect.width - w) / 2)}px`;
+      cropFrame.style.top = `${Math.round((stageRect.height - h) / 2)}px`;
+    }
+
+    function exitCropMode() {
+      cropToolbar.classList.remove("active");
+      cropFrame.classList.remove("active");
+    }
+
+    cropToggleBtn.addEventListener("click", () => {
+      if (!hasImage) return;
+      if (!cropToolbar.classList.contains("active")) {
+        cropToolbar.classList.add("active");
+        cropFrame.classList.add("active");
+        updateCropFrame();
+      } else {
+        exitCropMode();
+      }
+    });
+
+    cropRatio.addEventListener("change", updateCropFrame);
+    cancelCropBtn.addEventListener("click", exitCropMode);
+
+    applyCropBtn.addEventListener("click", () => {
+      if (!hasImage || !sourcePixels) return;
+      const boxRect = cropFrame.getBoundingClientRect();
+      const cRect = canvas.getBoundingClientRect();
+
+      const relX = Math.max(0, (boxRect.left - cRect.left) / Math.max(1, cRect.width));
+      const relY = Math.max(0, (boxRect.top - cRect.top) / Math.max(1, cRect.height));
+      const relW = Math.min(1 - relX, boxRect.width / Math.max(1, cRect.width));
+      const relH = Math.min(1 - relY, boxRect.height / Math.max(1, cRect.height));
+
+      const oldW = sourcePixels.width;
+      const oldH = sourcePixels.height;
+      const sx = Math.max(0, Math.round(relX * oldW));
+      const sy = Math.max(0, Math.round(relY * oldH));
+      const sw = Math.max(12, Math.round(relW * oldW));
+      const sh = Math.max(12, Math.round(relH * oldH));
+
+      const croppedPixels = new ImageData(sw, sh);
+      const croppedMask = new Uint8Array(sw * sh);
+
+      for (let y = 0; y < sh; y++) {
+        for (let x = 0; x < sw; x++) {
+          const srcIdx = (sy + y) * oldW + (sx + x);
+          const dstIdx = y * sw + x;
+          croppedMask[dstIdx] = alphaMask[srcIdx];
+          croppedPixels.data[dstIdx * 4] = sourcePixels.data[srcIdx * 4];
+          croppedPixels.data[dstIdx * 4 + 1] = sourcePixels.data[srcIdx * 4 + 1];
+          croppedPixels.data[dstIdx * 4 + 2] = sourcePixels.data[srcIdx * 4 + 2];
+          croppedPixels.data[dstIdx * 4 + 3] = 255;
+        }
+      }
+
+      sourcePixels = croppedPixels;
+      alphaMask = croppedMask;
+      canvas.width = sw;
+      canvas.height = sh;
+      imageMeta.textContent = `${sw} × ${sh}px`;
+      zoomRange.value = 100;
+      updateZoom();
+      exitCropMode();
+      renderComposite();
+      toast("Cropped to selected frame.");
+    });
+
+    resetBtn.addEventListener("click", () => {
+      if (!originalDataUrl) return;
+      selectedBackdrop = "transparent";
+      bgSwatches.querySelectorAll(".swatch-btn").forEach((b, idx) => {
+        b.classList.toggle("active", idx === 0);
+      });
+      loadPhoto(originalDataUrl, null, false);
+      toast("Reset photo and backdrop to original.");
+    });
+
+    function triggerFileDownload(dataUrl, filename) {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    downloadCleanBtn.addEventListener("click", () => {
+      if (!hasImage) return;
+      triggerFileDownload(canvas.toDataURL("image/png"), `${currentFileName}-studio-clean.png`);
+      toast("Downloaded clean studio PNG.");
+    });
+
+    downloadSampleBtn.addEventListener("click", () => {
+      if (!hasImage) return;
+      const wm = document.createElement("canvas");
+      wm.width = canvas.width;
+      wm.height = canvas.height;
+      const wctx = wm.getContext("2d");
+      wctx.drawImage(canvas, 0, 0);
+
+      wctx.save();
+      wctx.translate(wm.width / 2, wm.height / 2);
+      wctx.rotate(-Math.PI / 6);
+      wctx.font = `700 ${Math.max(24, Math.round(wm.width / 14))}px sans-serif`;
+      wctx.fillStyle = "rgba(212, 175, 55, 0.34)";
+      wctx.textAlign = "center";
+      wctx.textBaseline = "middle";
+      wctx.fillText("BAYOU PIXEL LAB • SAMPLE", 0, 0);
+      wctx.restore();
+
+      triggerFileDownload(wm.toDataURL("image/png"), `${currentFileName}-sample.png`);
+      toast("Downloaded watermarked sample.");
+    });
+
+    modeGrid.addEventListener("click", (e) => {
+      const card = e.target.closest(".mode-card");
+      if (!card) return;
+      modeGrid.querySelectorAll(".mode-card").forEach(c => c.classList.remove("active"));
+      card.classList.add("active");
+      selectedMode = card.dataset.mode;
+      if (hasImage || itemTitleInput.value.trim()) {
+        generateListingCopy(false);
+      }
+    });
+
+    regenerateBtn.addEventListener("click", () => generateListingCopy(false));
+
+    copyBtn.addEventListener("click", async () => {
+      if (!listingOutput.value.trim()) {
+        generateListingCopy(false);
+      }
+      try {
+        await navigator.clipboard.writeText(listingOutput.value);
+        toast("Copied ready-to-post listing to clipboard.");
+      } catch {
+        listingOutput.select();
+        document.execCommand("copy");
+        toast("Copied listing text.");
+      }
+    });
+  </script>
+</body>
+</html>
