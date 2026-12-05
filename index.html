@@ -816,13 +816,15 @@
             </div>
 
             <p style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">
-              Pay via Stripe (Card, Apple Pay, Google Pay, Link). Watermark disappears automatically right after payment.
+              Pay via Stripe (Card, Apple Pay, Google Pay, Link, Cash App Pay, Amazon Pay). Watermark disappears automatically right after payment.
             </p>
+            <p id="payHowTo" style="font-size:0.85rem;font-weight:700;margin:0 0 8px;padding:10px;border:2px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;">To pay: 1) Upload a photo above &nbsp; 2) Enter your name &amp; email &nbsp; 3) Tap "Lock In Edited Photo &amp; Start Order" &mdash; then this Pay button turns on.</p>
 
             <button type="button" class="btn btn-stripe" id="stripePayBtn" disabled>
               Pay <span id="payBtnAmount">$15</span> with Stripe Checkout
             </button>
 
+            <button type="button" class="btn btn-secondary" id="payHelpBtn" style="width:100%;margin-top:8px;" onclick="alert('To pay: 1) Upload a photo, 2) Enter your name and email, 3) Tap Lock In Edited Photo & Start Order. Then the Pay button above turns on and opens Stripe Checkout, where you can pay with Apple Pay, Google Pay, a card, Link, Cash App Pay or Amazon Pay.')">Why is Pay greyed out?</button>
             <button type="button" class="btn btn-secondary" id="downloadBtn" style="width:100%;margin-top:8px;" disabled>
               Download Clean Image (Full-Res PNG)
             </button>
