@@ -631,8 +631,9 @@
                 <div>
                   <label for="itemCondition">Condition</label>
                   <select id="itemCondition">
+                    <option value="" selected>Select condition</option>
                     <option value="Like New">Like New</option>
-                    <option value="Good — Light Wear" selected>Good — Light Wear</option>
+                    <option value="Good — Light Wear">Good — Light Wear</option>
                     <option value="Fair — Works Great">Fair — Works Great</option>
                     <option value="New in Box">New in Box</option>
                   </select>
@@ -824,7 +825,8 @@
               Pay <span id="payBtnAmount">$15</span> with Stripe Checkout
             </button>
 
-            <button type="button" class="btn btn-secondary" id="payHelpBtn" style="width:100%;margin-top:8px;" onclick="alert('To pay: 1) Upload a photo, 2) Enter your name and email, 3) Tap Lock In Edited Photo & Start Order. Then the Pay button above turns on and opens Stripe Checkout, where you can pay with Apple Pay, Google Pay, a card, Link, Cash App Pay or Amazon Pay.')">Why is Pay greyed out?</button>
+            <button type="button" class="btn btn-secondary" id="payHelpBtn" style="width:100%;margin-top:8px;" onclick="togglePayHelp()">Why is Pay greyed out?</button>
+            <div id="payHelpPanel" class="hidden" style="margin-top:8px;padding:10px;border:2px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;font-size:0.85rem;">To pay: 1) Upload a photo above &nbsp; 2) Enter your name &amp; email &nbsp; 3) Tap "Lock In Edited Photo &amp; Start Order" — then the Pay button above turns on and opens Stripe Checkout, where you can pay with Apple Pay, Google Pay, a card, Link, Cash App Pay or Amazon Pay.</div>
             <button type="button" class="btn btn-secondary" id="downloadBtn" style="width:100%;margin-top:8px;" disabled>
               Download Clean Image (Full-Res PNG)
             </button>
@@ -848,7 +850,7 @@
       <div id="adminLockBox" class="card">
         <h2>Owner Access (PIN Protected)</h2>
         <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">
-          Enter your Owner PIN to connect live Stripe URLs and check orders. (Default PIN: <strong>1115</strong>)
+          Enter your Owner PIN to connect live Stripe URLs and check orders.
         </p>
         <div class="row-2">
           <input id="adminPinInput" type="password" placeholder="Enter Owner PIN" />
@@ -865,7 +867,7 @@
           </p>
 
           <label for="cfgSessionApi">Stripe Checkout Session API Endpoint (Optional)</label>
-          <input id="cfgSessionApi" type="url" placeholder="https://your-api.onrender.com/create-checkout-session" />
+          <input id="cfgSessionApi" type="url" />
 
           <div class="row-2">
             <div>
@@ -890,7 +892,7 @@
           </div>
 
           <label for="cfgNewPin">Owner PIN</label>
-          <input id="cfgNewPin" type="text" placeholder="1115" />
+          <input id="cfgNewPin" type="password" placeholder="Leave blank to keep current PIN" />
 
           <button type="button" class="btn btn-primary" id="saveStripeCfgBtn">Save Live Stripe Settings</button>
           <div id="cfgSavedMsg" style="font-size:0.82rem;color:var(--ok);margin-top:8px;"></div>
@@ -905,13 +907,17 @@
   </div>
 
   <script>
+    // Owner PIN is stored and compared as a hash only, so the PIN itself
+    // never appears anywhere in this file.
+    function pinHash(s) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0"); }
+    const DEFAULT_PIN_HASH = "90dba1f493981946";
     const STRIPE_DEFAULTS = {
       sessionApi: "",
       seller: "https://buy.stripe.com/cNi14od8n6k72MCa0V5c402",
       macro: "https://buy.stripe.com/bJe5kEgkz7ob9b02yt5c403",
       realestate: "https://buy.stripe.com/00wbJ26JZgYLbj8b4Z5c404",
       rescue: "https://buy.stripe.com/cNieVegkzgYLgDs0ql5c405",
-      pin: "1115"
+      pin: DEFAULT_PIN_HASH
     };
 
     const MODE_CONFIG = {
@@ -1032,11 +1038,18 @@
 
     /* ---------------- Settings & Jobs ---------------- */
     function getStripeCfg() {
+      let cfg;
       try {
-        return { ...STRIPE_DEFAULTS, ...JSON.parse(localStorage.getItem(STRIPE_CFG_KEY) || "{}") };
+        cfg = { ...STRIPE_DEFAULTS, ...JSON.parse(localStorage.getItem(STRIPE_CFG_KEY) || "{}") };
       } catch {
-        return { ...STRIPE_DEFAULTS };
+        cfg = { ...STRIPE_DEFAULTS };
       }
+      // Migrate a previously stored plain-text PIN to its hash, once.
+      if (cfg.pin && !/^[0-9a-f]{16}$/.test(cfg.pin)) {
+        cfg.pin = pinHash(cfg.pin);
+        try { saveStripeCfg(cfg); } catch {}
+      }
+      return cfg;
     }
     function saveStripeCfg(cfg) { localStorage.setItem(STRIPE_CFG_KEY, JSON.stringify(cfg)); }
 
@@ -1047,7 +1060,7 @@
       document.getElementById("cfgLinkMacro").value = cfg.macro || "";
       document.getElementById("cfgLinkEstate").value = cfg.realestate || "";
       document.getElementById("cfgLinkRescue").value = cfg.rescue || "";
-      document.getElementById("cfgNewPin").value = cfg.pin || "1115";
+      document.getElementById("cfgNewPin").value = "";
     }
 
     function getJobs() {
@@ -1091,7 +1104,7 @@
     function buildListingCopy() {
       const title = (document.getElementById("itemTitle").value || "Clean Well-Kept Item").trim();
       const price = (document.getElementById("itemPrice").value || "").trim();
-      const cond = document.getElementById("itemCondition").value;
+      const cond = document.getElementById("itemCondition").value || "Good — Light Wear";
       const notes = (document.getElementById("jobNotes").value || "").trim();
       const priceLine = price ? `$${price.replace(/^\$+/, "")} — ` : "";
 
@@ -1890,7 +1903,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         return;
       }
 
-      alert("Open 'Owner & Stripe' (PIN: 1115) and paste your live Stripe Payment Links.");
+      alert("Open 'Owner & Stripe' and paste your live Stripe Payment Links.");
       document.querySelector('[data-tab="admin"]').click();
     });
 
@@ -1916,7 +1929,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     /* ---------------- Admin & Order Lookup ---------------- */
     document.getElementById("unlockAdminBtn").addEventListener("click", () => {
       const cfg = getStripeCfg();
-      if (document.getElementById("adminPinInput").value.trim() === (cfg.pin || "1115")) {
+      if (pinHash(document.getElementById("adminPinInput").value.trim()) === (cfg.pin || DEFAULT_PIN_HASH)) {
         document.getElementById("adminLockBox").classList.add("hidden");
         document.getElementById("adminUnlockedArea").classList.remove("hidden");
         document.getElementById("pinErrorMsg").textContent = "";
@@ -1926,13 +1939,15 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     });
 
     document.getElementById("saveStripeCfgBtn").addEventListener("click", () => {
+      const newPin = document.getElementById("cfgNewPin").value.trim();
+      const currentPin = getStripeCfg().pin || DEFAULT_PIN_HASH;
       saveStripeCfg({
         sessionApi: document.getElementById("cfgSessionApi").value.trim(),
         seller: document.getElementById("cfgLinkSeller").value.trim(),
         macro: document.getElementById("cfgLinkMacro").value.trim(),
         realestate: document.getElementById("cfgLinkEstate").value.trim(),
         rescue: document.getElementById("cfgLinkRescue").value.trim(),
-        pin: document.getElementById("cfgNewPin").value.trim() || "1115"
+        pin: newPin ? pinHash(newPin) : currentPin
       });
       document.getElementById("cfgSavedMsg").textContent = "Live Stripe settings saved!";
       setTimeout(() => { document.getElementById("cfgSavedMsg").textContent = ""; }, 2500);
@@ -1993,10 +2008,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       img.onload = () => {
         loadedImages = [img];
         stackedBaseCanvas = null;
-        if (!document.getElementById("itemTitle").value && currentMode === "seller") {
-          document.getElementById("itemTitle").value = "20V Cordless Drill & Battery Kit";
-          document.getElementById("itemPrice").value = "85";
-        }
+
         buildListingCopy();
         calcQuote();
         applyModePreset(currentMode);
@@ -2045,6 +2057,10 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         return true;
       }
       return false;
+    }
+
+    function togglePayHelp() {
+      document.getElementById("payHelpPanel").classList.toggle("hidden");
     }
 
     (async () => {
