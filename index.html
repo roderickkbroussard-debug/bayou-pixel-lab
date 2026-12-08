@@ -950,6 +950,9 @@
 
     let currentMode = "seller";
     let loadedImages = [];
+    // True only when the customer uploads a real photo. The built-in
+    // sample preview is a demo — it must never count as an order photo.
+    let userPhotoLoaded = false;
     let stackedBaseCanvas = null; // cached stacked raw source
     let cleanCanvas = document.createElement("canvas");
     let activeJob = null;
@@ -1078,13 +1081,54 @@
       btn.innerHTML = `Pay <span id="payBtnAmount">$${j.total}</span> with Stripe Checkout`;
       btn.click();
     };
-    window.deleteJobFor = function(id) {
-      if (!confirm("Delete this order? This cannot be undone.")) return;
+    // Delete uses a two-step inline confirm instead of a native confirm()
+    // dialog — native dialogs are auto-dismissed in some browsers, which
+    // made Delete look dead. First click arms the button, second click
+    // (within 5s) deletes. Deleting also clears the active job, refreshes
+    // the checkout UI, and drops any saved snapshot for the job so a
+    // later Stripe return cannot resurrect a deleted order.
+    let armedDeleteBtn = null;
+    let armedDeleteTimer = null;
+    function disarmDeleteBtn() {
+      if (armedDeleteBtn) armedDeleteBtn.textContent = "Delete order";
+      armedDeleteBtn = null;
+      if (armedDeleteTimer) { clearTimeout(armedDeleteTimer); armedDeleteTimer = null; }
+    }
+    async function deletePendingSnapshotIfJob(jobId) {
+      try {
+        const snap = await loadPendingSnapshot();
+        if (snap && snap.job && snap.job.id === jobId) {
+          const db = await openIDB();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(IDB_STORE, "readwrite");
+            tx.objectStore(IDB_STORE).delete("latest");
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+        }
+      } catch {}
+    }
+    function doDeleteJob(id) {
       saveJobs(getJobs().filter(x => x.id !== id));
       if (activeJob && activeJob.id === id) activeJob = null;
+      deletePendingSnapshotIfJob(id);
       renderAdminList();
+      refreshJobUI();
+      calcQuote();
       const out = document.getElementById("lookupResult");
       if (out) out.innerHTML = "<p>Order deleted.</p>";
+    }
+    window.deleteJobFor = function(id, btn) {
+      if (!btn) { doDeleteJob(id); return; }
+      if (armedDeleteBtn !== btn) {
+        disarmDeleteBtn();
+        armedDeleteBtn = btn;
+        btn.textContent = "Click again to confirm delete";
+        armedDeleteTimer = setTimeout(disarmDeleteBtn, 5000);
+        return;
+      }
+      disarmDeleteBtn();
+      doDeleteJob(id);
     };
 
     function calcQuote() {
@@ -1095,21 +1139,34 @@
         : 0;
       const total = base + rush + extraStack;
       document.getElementById("quoteTotal").textContent = `$${total}`;
-      document.getElementById("payBtnAmount").textContent = `$${total}`;
+      // Pay always charges the locked-in order, not the current picker —
+      // once an order is locked in, the button keeps showing its total
+      // even if the customer switches services afterwards.
+      const payTotal = (activeJob && !activeJob.paid) ? activeJob.total : total;
+      document.getElementById("payBtnAmount").textContent = `$${payTotal}`;
       document.getElementById("quoteBreakdown").textContent =
         `Base $${base}` + (extraStack ? ` + Stack $${extraStack}` : "") + (rush ? ` + Rush $${rush}` : " • Preview Free First");
       return total;
     }
 
+    // Prompt shown in the listing preview until the customer has typed
+    // anything — never show a made-up template listing for an empty form.
+    const LISTING_EMPTY_PROMPT = "Type your item name and price above to auto-format a clean post for Facebook Marketplace, eBay, or Craigslist.";
+
     function buildListingCopy() {
-      const title = (document.getElementById("itemTitle").value || "Clean Well-Kept Item").trim();
+      const title = (document.getElementById("itemTitle").value || "").trim();
       const price = (document.getElementById("itemPrice").value || "").trim();
       const cond = document.getElementById("itemCondition").value || "Good — Light Wear";
       const notes = (document.getElementById("jobNotes").value || "").trim();
+      if (!title && !price && !notes) {
+        document.getElementById("listingOutput").textContent = LISTING_EMPTY_PROMPT;
+        return "";
+      }
+      const displayTitle = title || "Clean Well-Kept Item";
       const priceLine = price ? `$${price.replace(/^\$+/, "")} — ` : "";
 
       const copy =
-`${priceLine}${title} (${cond})
+`${priceLine}${displayTitle} (${cond})
 
 • Condition: ${cond}
 • Ready for quick pickup — clean, clear photos & accurate details
@@ -1760,6 +1817,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     document.getElementById("photoInput").addEventListener("change", async e => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
+      userPhotoLoaded = true;
       loadedImages = await Promise.all(files.map(file => new Promise(resolve => {
         const reader = new FileReader();
         reader.onload = () => {
@@ -1804,13 +1862,27 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         badge.className = "status-badge";
         document.getElementById("stripePayBtn").disabled = false;
         document.getElementById("downloadBtn").disabled = true;
+        // Pay shows the locked-in order's amount, never the picker total.
+        document.getElementById("payBtnAmount").textContent = `$${activeJob.total}`;
       }
       drawWatermarkedAfter(cleanCanvas, paid);
     }
 
     document.getElementById("processBtn").addEventListener("click", () => {
-      if (!loadedImages.length) {
-        initDefaultPreview();
+      // Lock In requires a real uploaded photo plus name and email. The
+      // built-in sample preview is a demo only — it must not create an
+      // order, and an empty name/email must not create a payable order.
+      const missing = [];
+      if (!userPhotoLoaded || !loadedImages.length) missing.push("upload a photo");
+      const lockName = document.getElementById("clientName").value.trim();
+      const lockEmail = document.getElementById("clientEmail").value.trim();
+      if (!lockName) missing.push("enter your name");
+      if (!lockEmail) missing.push("enter your email");
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lockEmail)) missing.push("enter a valid email address");
+      if (missing.length) {
+        const msg = "To lock in your order, please " + missing.join(", ") + ".";
+        document.getElementById("previewMeta").innerHTML = "⚠️ <strong>" + msg + "</strong>";
+        alert(msg);
         return;
       }
 
@@ -1917,6 +1989,10 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
 
     document.getElementById("copyListingBtn").addEventListener("click", async () => {
       const txt = buildListingCopy();
+      if (!txt) {
+        alert("Add your item name and price above first — there is no listing text to copy yet.");
+        return;
+      }
       try {
         await navigator.clipboard.writeText(txt);
         document.getElementById("copyListingBtn").textContent = "Copied Listing Text!";
@@ -1971,7 +2047,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
           </div>
           <div style="margin-top:8px;display:flex;gap:8px;">
             ${j.paid ? "" : `<button type="button" class="btn btn-stripe" style="width:auto;padding:8px 14px;" onclick="payJobFor('${j.id}')">Pay $${j.total} with Stripe</button>`}
-            <button type="button" class="btn btn-secondary" style="width:auto;padding:8px 14px;" onclick="deleteJobFor('${j.id}')">Delete order</button>
+            <button type="button" class="btn btn-secondary" style="width:auto;padding:8px 14px;" onclick="deleteJobFor('${j.id}', this)">Delete order</button>
           </div>
         </div>
       `).join("");
@@ -1994,7 +2070,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
           <div style="margin-top:6px;color:var(--muted);">Created: ${found.createdAt}</div>
           <div style="margin-top:10px;display:flex;gap:8px;">
             ${found.paid ? "" : `<button type="button" class="btn btn-stripe" style="width:auto;padding:8px 14px;" onclick="payJobFor('${found.id}')">Pay $${found.total} with Stripe</button>`}
-            <button type="button" class="btn btn-secondary" style="width:auto;padding:8px 14px;" onclick="deleteJobFor('${found.id}')">Delete order</button>
+            <button type="button" class="btn btn-secondary" style="width:auto;padding:8px 14px;" onclick="deleteJobFor('${found.id}', this)">Delete order</button>
           </div>
         </div>
       `;
