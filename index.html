@@ -830,6 +830,11 @@
             <button type="button" class="btn btn-secondary" id="downloadBtn" style="width:100%;margin-top:8px;" disabled>
               Download Clean Image (Full-Res PNG)
             </button>
+            <p style="font-size:0.78rem;color:var(--muted);margin-top:8px;">
+              Questions or a payment that didn't unlock? Email
+              <a href="mailto:broussarddoesitall@gmail.com">broussarddoesitall@gmail.com</a>
+              with your order number. If we can't unlock your photo, we'll refund you.
+            </p>
           </div>
         </div>
       </div>
@@ -912,7 +917,7 @@
     function pinHash(s) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0"); }
     const DEFAULT_PIN_HASH = "90dba1f493981946";
     const STRIPE_DEFAULTS = {
-      sessionApi: "",
+      sessionApi: "https://bayou-pixel-lab-pay.vercel.app", // PLACEHOLDER: confirm/replace with the actual Vercel URL after deploying the payment API
       seller: "https://buy.stripe.com/cNi14od8n6k72MCa0V5c402",
       macro: "https://buy.stripe.com/bJe5kEgkz7ob9b02yt5c403",
       realestate: "https://buy.stripe.com/00wbJ26JZgYLbj8b4Z5c404",
@@ -1843,7 +1848,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
 
     /* ---------------- Order Lock-In & Checkout ---------------- */
     function refreshJobUI() {
-      const paid = Boolean(activeJob && activeJob.paid);
+      const paid = Boolean(activeJob && activeJob.paid && storedToken(activeJob.id));
       const badge = document.getElementById("payBadge");
       if (!activeJob) {
         badge.textContent = "PREVIEW (WATERMARKED)";
@@ -1900,6 +1905,8 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         clientName: document.getElementById("clientName").value.trim(),
         clientEmail: document.getElementById("clientEmail").value.trim(),
         total,
+        rush: document.getElementById("rushCheck").checked,
+        imageCount: loadedImages.length,
         paid: false,
         listingCopy: buildListingCopy(),
         createdAt: new Date().toLocaleString()
@@ -1916,76 +1923,177 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       document.getElementById("checkoutCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
 
-    document.getElementById("stripePayBtn").addEventListener("click", async () => {
-      if (!activeJob) return;
-      const cfg = getStripeCfg();
+    /* Bayou Pixel Lab — client payment patch.
+       Apply to live index.html per INTEGRATION.md. This file is the replacement
+       code, not a standalone script: it uses the page's existing helpers
+       (getStripeCfg, getJobs, saveJobs, loadPendingSnapshot, drawBlobToCanvas,
+       refreshJobUI, activeJob, cleanCanvas, beforeCanvas).
 
+       Rules enforced here:
+       - ?payment=success alone unlocks NOTHING. Only a Stripe session_id that
+         the server verifies as paid mints a token.
+       - No Payment Link fallback. If the payment API is not configured, paying
+         fails closed with support copy instead of charging the wrong amount.
+       - Download re-checks the token with the server every time.            */
+
+    const SUPPORT_EMAIL = "broussarddoesitall@gmail.com";
+    const TOKEN_PREFIX = "bpl_unlock_token_";
+
+    function payApiBase() {
+      // Owner sets this once in Owner & Stripe -> Session API, e.g.
+      // https://bayou-pixel-lab-pay.vercel.app  (no trailing slash)
+      return (getStripeCfg().sessionApi || "").replace(/\/+$/, "");
+    }
+    function storedToken(jobId) {
+      try { return localStorage.getItem(TOKEN_PREFIX + jobId) || ""; } catch { return ""; }
+    }
+    function storeToken(jobId, token) {
+      try { localStorage.setItem(TOKEN_PREFIX + jobId, token); } catch {}
+    }
+
+    async function verifyTokenWithServer(jobId) {
+      const base = payApiBase();
+      const token = storedToken(jobId);
+      if (!base || !token) return false;
       try {
-        const [beforeBlob, cleanBlob] = await Promise.all([
-          canvasToBlob(beforeCanvas),
-          canvasToBlob(cleanCanvas)
-        ]);
-        await savePendingSnapshot(activeJob, beforeBlob, cleanBlob);
-      } catch (err) {
-        console.warn("IndexedDB snapshot warning:", err);
-      }
+        const resp = await fetch(
+          `${base}/api/unlock?token=${encodeURIComponent(token)}&job_id=${encodeURIComponent(jobId)}`,
+          { signal: AbortSignal.timeout(10000) });
+        const data = await resp.json().catch(() => ({}));
+        return resp.ok && data.valid === true;
+      } catch { return false; }
+    }
 
-      const returnBase = window.location.origin + window.location.pathname;
-      const successUrl = `${returnBase}?payment=success&job_id=${encodeURIComponent(activeJob.id)}`;
-      const cancelUrl = `${returnBase}?payment=canceled&job_id=${encodeURIComponent(activeJob.id)}`;
-
-      if (cfg.sessionApi) {
-        const payBtn = document.getElementById("stripePayBtn");
-        payBtn.disabled = true;
-        payBtn.textContent = "Connecting to Stripe Checkout...";
-        try {
-          const resp = await fetch(cfg.sessionApi, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              job_id: activeJob.id,
-              mode: activeJob.mode,
-              service_name: `Bayou Pixel Lab — ${activeJob.modeLabel}`,
-              amount_cents: activeJob.total * 100,
-              customer_email: activeJob.clientEmail || undefined,
-              success_url: successUrl,
-              cancel_url: cancelUrl
-            })
-          });
-          const data = await resp.json();
-          if (data && data.url) {
-            window.location.href = data.url;
-            return;
-          }
-          throw new Error(data.error || "Stripe session did not return a checkout URL.");
-        } catch (err) {
-          alert(`Stripe Checkout error: ${err.message}`);
-          payBtn.disabled = false;
-          payBtn.innerHTML = `Pay <span id="payBtnAmount">$${activeJob.total}</span> with Stripe Checkout`;
-          return;
-        }
-      }
-
-      const paymentLink = cfg[activeJob.mode];
-      if (paymentLink) {
-        const url = new URL(paymentLink);
-        url.searchParams.set("client_reference_id", activeJob.id);
-        if (activeJob.clientEmail) url.searchParams.set("prefilled_email", activeJob.clientEmail);
-        window.location.href = url.toString();
+    /* ---- Replacement for the stripePayBtn click handler body ---- */
+    async function startStripeCheckout() {
+      if (!activeJob) return;
+      const base = payApiBase();
+      const payBtn = document.getElementById("stripePayBtn");
+      if (!base) {
+        alert(`Online payment is being set up. Email ${SUPPORT_EMAIL} with order ` +
+          `${activeJob.id} and we'll get you taken care of.`);
         return;
       }
+      try {
+        const [beforeBlob, cleanBlob] = await Promise.all([
+          canvasToBlob(beforeCanvas), canvasToBlob(cleanCanvas)]);
+        await savePendingSnapshot(activeJob, beforeBlob, cleanBlob);
+      } catch (err) { console.warn("IndexedDB snapshot warning:", err); }
 
-      alert("Open 'Owner & Stripe' and paste your live Stripe Payment Links.");
-      document.querySelector('[data-tab="admin"]').click();
-    });
+      payBtn.disabled = true;
+      payBtn.textContent = "Connecting to secure checkout...";
+      try {
+        // Server prices the job (base + rush + macro stack). The client sends
+        // options only — never an amount — so quoted always equals charged.
+        const resp = await fetch(`${base}/api/checkout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            job_id: activeJob.id,
+            mode: activeJob.mode,
+            rush: Boolean(activeJob.rush),
+            image_count: activeJob.imageCount || 1,
+            customer_email: activeJob.clientEmail || undefined,
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.url) throw new Error(data.error || "checkout_unavailable");
+        window.location.href = data.url; // Stripe Checkout: card, Apple Pay, etc.
+      } catch (err) {
+        payBtn.disabled = false;
+        payBtn.innerHTML =
+          `Pay <span id="payBtnAmount">$${activeJob.total}</span> with Stripe Checkout`;
+        alert(`Checkout didn't start (${err.message}). You were not charged. ` +
+          `Try again, or email ${SUPPORT_EMAIL} with order ${activeJob.id}.`);
+      }
+    }
 
-    document.getElementById("downloadBtn").addEventListener("click", () => {
-      if (!activeJob || !activeJob.paid) return;
+    /* ---- Replacement for checkStripeReturn() ---- */
+    async function checkStripeReturn() {
+      const params = new URLSearchParams(window.location.search);
+      const sessionId = params.get("session_id") || "";
+      const returnedJobId = params.get("job_id") || "";
+      const banner = document.getElementById("stripeReturnBanner");
+
+      if (params.get("payment") === "canceled") {
+        const cBanner = document.getElementById("stripeCancelBanner");
+        cBanner.classList.remove("hidden");
+        cBanner.textContent =
+          "Checkout was canceled — you were not charged. Your watermarked preview is still right here whenever you're ready.";
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return false;
+      }
+      if (!sessionId) return false; // ?payment=success by itself unlocks nothing.
+
+      const base = payApiBase();
+      banner.classList.remove("hidden");
+      banner.textContent = "Confirming your payment with Stripe...";
+      try {
+        if (!base) throw new Error("payment_api_not_configured");
+        const resp = await fetch(`${base}/api/unlock`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, job_id: returnedJobId }),
+          signal: AbortSignal.timeout(15000),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.token) throw new Error(data.error || "not_verified");
+        storeToken(data.job_id, data.token);
+
+        const snap = await loadPendingSnapshot().catch(() => null);
+        if (snap && snap.job && snap.job.id === data.job_id) {
+          activeJob = { ...snap.job, paid: true };
+          const jobs = getJobs().map(j => j.id === activeJob.id ? activeJob : j);
+          if (!jobs.some(j => j.id === activeJob.id)) jobs.unshift(activeJob);
+          saveJobs(jobs);
+          if (snap.job.listingCopy) {
+            document.getElementById("listingOutput").textContent = snap.job.listingCopy;
+          }
+          if (snap.beforeBlob) drawBlobToCanvas(snap.beforeBlob, beforeCanvas);
+          if (snap.cleanBlob) drawBlobToCanvas(snap.cleanBlob, cleanCanvas, () => refreshJobUI());
+          else refreshJobUI();
+        }
+        banner.innerHTML =
+          `<strong>Payment confirmed!</strong> Order <strong>${data.job_id}</strong> is unlocked — ` +
+          `tap <strong>Download Clean Image (Full-Res PNG)</strong> below. ` +
+          `Keep this browser for your download; if anything goes wrong, email ${SUPPORT_EMAIL} ` +
+          `with your order number and we'll make it right.`;
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return true;
+      } catch (err) {
+        // Keep session_id in the URL so refresh retries the redeem; a payer is
+        // never stranded without a path back.
+        banner.innerHTML =
+          `<strong>We couldn't confirm that payment yet</strong> (${err.message}). ` +
+          `If Stripe charged you, don't pay again — refresh this page to retry, or email ` +
+          `${SUPPORT_EMAIL} with order <strong>${returnedJobId || "number from your receipt"}</strong> ` +
+          `and we'll unlock or refund you.`;
+        return false;
+      }
+    }
+
+    /* ---- Replacement for the downloadBtn click handler ---- */
+    async function downloadCleanImage() {
+      if (!activeJob) return;
+      const btn = document.getElementById("downloadBtn");
+      btn.disabled = true;
+      const ok = await verifyTokenWithServer(activeJob.id);
+      btn.disabled = false;
+      if (!ok) {
+        alert(`This order isn't unlocked yet. If you already paid, use the link ` +
+          `Stripe sent you back with, or email ${SUPPORT_EMAIL} with order ${activeJob.id}.`);
+        return;
+      }
       const link = document.createElement("a");
       link.download = `${activeJob.id}_bayou_pixel_lab.png`;
       link.href = cleanCanvas.toDataURL("image/png");
       link.click();
-    });
+    }
+
+    document.getElementById("stripePayBtn").addEventListener("click", startStripeCheckout);
+
+    document.getElementById("downloadBtn").addEventListener("click", downloadCleanImage);
 
     document.getElementById("copyListingBtn").addEventListener("click", async () => {
       const txt = buildListingCopy();
@@ -2090,49 +2198,6 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         applyModePreset(currentMode);
       };
       img.src = sample.toDataURL("image/png");
-    }
-
-    async function checkStripeReturn() {
-      const params = new URLSearchParams(window.location.search);
-      const status = params.get("payment");
-      if (!status) return false;
-
-      const returnedJobId = params.get("job_id") || "";
-      if (status === "canceled") {
-        const cBanner = document.getElementById("stripeCancelBanner");
-        cBanner.classList.remove("hidden");
-        cBanner.textContent = "Checkout was canceled. Your watermarked preview is still right here whenever you're ready.";
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return false;
-      }
-
-      if (status === "success") {
-        try {
-          const snap = await loadPendingSnapshot();
-          if (snap && (!returnedJobId || snap.job.id === returnedJobId)) {
-            activeJob = { ...snap.job, paid: true };
-            const jobs = getJobs().map(j => j.id === activeJob.id ? activeJob : j);
-            if (!jobs.some(j => j.id === activeJob.id)) jobs.unshift(activeJob);
-            saveJobs(jobs);
-
-            if (snap.job.listingCopy) {
-              document.getElementById("listingOutput").textContent = snap.job.listingCopy;
-            }
-            if (snap.beforeBlob) drawBlobToCanvas(snap.beforeBlob, beforeCanvas);
-            if (snap.cleanBlob) drawBlobToCanvas(snap.cleanBlob, cleanCanvas, () => refreshJobUI());
-            else refreshJobUI();
-          }
-        } catch (err) {
-          console.error("Failed restoring IndexedDB snapshot:", err);
-        }
-
-        const banner = document.getElementById("stripeReturnBanner");
-        banner.classList.remove("hidden");
-        banner.innerHTML = `<strong>Payment Confirmed!</strong>${activeJob ? ` Order <strong>${activeJob.id}</strong> is unlocked — tap <strong>Download Clean Image (Full-Res PNG)</strong> below.` : " Your order is unlocked."}`;
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return true;
-      }
-      return false;
     }
 
     function togglePayHelp() {
