@@ -520,9 +520,6 @@
       font-size: 0.88rem;
     }
   </style>
-<script>
-!function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="Bd Hd Ud Wd Qd Kd init Av Ov xv Cv Lv Th Rv Nv bv Uv Wv Vv Gv Qv Jv capture qu getExtension Pv ko Iv Ev calculateEventProperties Xv tf register register_once register_for_session unregister unregister_for_session nf wv if getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys onActiveMatchingSurveysChanged renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync Sv Tv sf identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset rf shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty Kv Bv createPersonProfile setInternalOrTestUser Yv ev Xd opt_in_capturing opt_out_capturing tv has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing lf jv debug Mh ul getPageViewId captureTraceFeedback captureTraceMetric gv".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);posthog.init('phc_vjpqnAhdwihch2cAqmTP5NShVpK3zCHimT3YR6sfXoaH',{api_host:'https://us.i.posthog.com',defaults:'2026-08-30',person_profiles:'identified_only'})
-</script>
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true"></div>
@@ -561,7 +558,7 @@
     <div class="tabs">
       <button class="tab-btn active" data-tab="order">Photo Editor &amp; Preview</button>
       <button class="tab-btn" data-tab="lookup">Track Order</button>
-      <button class="tab-btn" data-tab="admin">Owner &amp; Stripe</button>
+      
     </div>
 
     <section id="tab-order">
@@ -575,6 +572,13 @@
             </div>
 
             <div class="mode-grid" id="modeGrid">
+              <button type="button" class="mode-card" data-mode="bundle3">
+                <div class="mode-top">
+                  <span>3 Photo Rescue Bundle</span>
+                  <span class="mode-price">$15</span>
+                </div>
+                <div class="mode-desc">Up to 3 photos cleaned for one flat price — each photo auto-balanced and straightened</div>
+              </button>
               <button type="button" class="mode-card selected" data-mode="seller">
                 <div class="mode-top">
                   <span>Item Seller Boost</span>
@@ -605,8 +609,12 @@
               </button>
             </div>
 
-            <label for="photoInput">Upload Photo(s) — 1 shot or multiple frames for Focus Stack</label>
+            <label for="photoInput" id="photoInputLabel">Upload Photo(s) — 1 shot or multiple frames for Focus Stack</label>
             <input id="photoInput" type="file" accept="image/*" multiple />
+            <div id="bundlePhotoPicker" class="hidden" style="margin-top:8px;">
+              <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">Bundle preview — tap a photo to check it. Each photo keeps its own crop/settings.</div>
+              <div id="bundlePhotoButtons" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+            </div>
 
             <div class="row-2">
               <div>
@@ -822,16 +830,17 @@
             <p style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">
               Pay via Stripe (Card, Apple Pay, Google Pay, Link, Cash App Pay, Amazon Pay). Watermark disappears automatically right after payment.
             </p>
-            <p id="payHowTo" style="font-size:0.85rem;font-weight:700;margin:0 0 8px;padding:10px;border:2px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;">To pay: 1) Upload a photo above &nbsp; 2) Enter your name &amp; email &nbsp; 3) Tap "Lock In Edited Photo &amp; Start Order" &mdash; then this Pay button turns on.</p>
+            <p id="bundleDownloadNote" class="hidden" style="font-size:0.82rem;color:var(--muted);margin:0 0 8px;">Bundle: after verified payment, Download saves one ZIP with each clean PNG. Keep this same browser until you download; if the photos are gone, payment recovery can verify/refund but cannot recreate them.</p>
+            <p id="payHowTo" style="font-size:0.85rem;font-weight:700;margin:0 0 8px;padding:10px;border:2px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;">To pay: 1) Upload a photo above &nbsp; 2) Enter your name &amp; email &nbsp; 3) Tap Pay. If anything is missing, we will tell you what to finish first, then take you to secure checkout.</p>
 
-            <button type="button" class="btn btn-stripe" id="stripePayBtn" disabled>
+            <button type="button" class="btn btn-stripe" id="stripePayBtn">
               Pay <span id="payBtnAmount">$15</span> with Stripe Checkout
             </button>
 
-            <button type="button" class="btn btn-secondary" id="payHelpBtn" style="width:100%;margin-top:8px;" onclick="togglePayHelp()">Why is Pay greyed out?</button>
-            <div id="payHelpPanel" class="hidden" style="margin-top:8px;padding:10px;border:2px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;font-size:0.85rem;">To pay: 1) Upload a photo above &nbsp; 2) Enter your name &amp; email &nbsp; 3) Tap "Lock In Edited Photo &amp; Start Order" — then the Pay button above turns on and opens Stripe Checkout, where you can pay with Apple Pay, Google Pay, a card, Link, Cash App Pay or Amazon Pay.</div>
+            <button type="button" class="btn btn-secondary" id="payHelpBtn" style="width:100%;margin-top:8px;" onclick="togglePayHelp()">How does Pay work?</button>
+            <div id="payHelpPanel" class="hidden" style="margin-top:8px;padding:10px;border:2px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;font-size:0.85rem;">Tap Pay any time. If your order is not locked in yet, Pay first checks for your photo, name and email, tells you what is missing, and once those are ready it opens Stripe Checkout, where you can pay with Apple Pay, Google Pay, a card, Link, Cash App Pay or Amazon Pay.</div>
             <button type="button" class="btn btn-secondary" id="downloadBtn" style="width:100%;margin-top:8px;" disabled>
-              Download Clean Image (Full-Res PNG)
+              <span id="downloadBtnLabel">Download Clean Image (Full-Res PNG)</span>
             </button>
             <p style="font-size:0.78rem;color:var(--muted);margin-top:8px;">
               Questions or a payment that didn't unlock? Email
@@ -846,89 +855,31 @@
     <section id="tab-lookup" class="hidden">
       <div class="card">
         <h2>Track Order by Job ID</h2>
+        <p style="color:var(--muted);">This browser can show its own orders. If you switched phones/browsers, enter the checkout email too and we will verify payment with Stripe. Photos themselves stay in the original browser; if they are gone, email support for a refund.</p>
         <div class="row-2">
-          <input id="lookupInput" type="text" placeholder="e.g., BPL-20261204-A1B2" />
-          <button type="button" class="btn btn-secondary" id="lookupBtn">Find Order</button>
+          <input id="lookupInput" type="text" placeholder="e.g., BPL-20261215-AB12CD34EF56" />
+          <input id="lookupEmail" type="email" placeholder="Checkout email (for recovery check)" />
+          <button type="button" class="btn btn-secondary" id="lookupBtn">Find / Verify Order</button>
         </div>
         <div id="lookupResult" style="margin-top:12px;"></div>
       </div>
     </section>
 
-    <section id="tab-admin" class="hidden">
-      <div id="adminLockBox" class="card">
-        <h2>Owner Access (PIN Protected)</h2>
-        <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">
-          Enter your Owner PIN to connect live Stripe URLs and check orders.
-        </p>
-        <div class="row-2">
-          <input id="adminPinInput" type="password" placeholder="Enter Owner PIN" />
-          <button type="button" class="btn btn-primary" style="margin-top:0;" id="unlockAdminBtn">Unlock Owner Panel</button>
-        </div>
-        <div id="pinErrorMsg" style="font-size:0.82rem;color:var(--err);margin-top:8px;"></div>
-      </div>
-
-      <div id="adminUnlockedArea" class="hidden">
-        <div class="card">
-          <h2>Live Stripe Configuration</h2>
-          <p style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;">
-            Paste your <strong>Stripe Checkout Session API URL</strong> or your <strong>4 Live Stripe Payment Links</strong>.
-          </p>
-
-          <label for="cfgSessionApi">Stripe Checkout Session API Endpoint (Optional)</label>
-          <input id="cfgSessionApi" type="url" />
-
-          <div class="row-2">
-            <div>
-              <label for="cfgLinkSeller">Stripe Payment Link — Item Seller Boost ($15)</label>
-              <input id="cfgLinkSeller" type="url" placeholder="https://buy.stripe.com/..." />
-            </div>
-            <div>
-              <label for="cfgLinkMacro">Stripe Payment Link — Macro Focus Stack ($20)</label>
-              <input id="cfgLinkMacro" type="url" placeholder="https://buy.stripe.com/..." />
-            </div>
-          </div>
-
-          <div class="row-2">
-            <div>
-              <label for="cfgLinkEstate">Stripe Payment Link — Real Estate Polish ($35)</label>
-              <input id="cfgLinkEstate" type="url" placeholder="https://buy.stripe.com/..." />
-            </div>
-            <div>
-              <label for="cfgLinkRescue">Stripe Payment Link — Everyday Photo Rescue ($10)</label>
-              <input id="cfgLinkRescue" type="url" placeholder="https://buy.stripe.com/..." />
-            </div>
-          </div>
-
-          <label for="cfgNewPin">Owner PIN</label>
-          <input id="cfgNewPin" type="password" placeholder="Leave blank to keep current PIN" />
-
-          <button type="button" class="btn btn-primary" id="saveStripeCfgBtn">Save Live Stripe Settings</button>
-          <div id="cfgSavedMsg" style="font-size:0.82rem;color:var(--ok);margin-top:8px;"></div>
-        </div>
-
-        <div class="card">
-          <h2>Recent Orders</h2>
-          <div id="adminList"></div>
-        </div>
-      </div>
-    </section>
   </div>
 
   <script>
-    // Owner PIN is stored and compared as a hash only, so the PIN itself
+  (() => {
+    "use strict";
+    // Fixed payment API. No owner PIN, no Payment Links, no client config. is stored and compared as a hash only, so the PIN itself
     // never appears anywhere in this file.
-    function pinHash(s) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const ch = s.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0"); }
-    const DEFAULT_PIN_HASH = "90dba1f493981946";
-    const STRIPE_DEFAULTS = {
-      sessionApi: "https://bayou-pixel-lab-pay.vercel.app", // PLACEHOLDER: confirm/replace with the actual Vercel URL after deploying the payment API
-      seller: "https://buy.stripe.com/cNi14od8n6k72MCa0V5c402",
-      macro: "https://buy.stripe.com/bJe5kEgkz7ob9b02yt5c403",
-      realestate: "https://buy.stripe.com/00wbJ26JZgYLbj8b4Z5c404",
-      rescue: "https://buy.stripe.com/cNieVegkzgYLgDs0ql5c405",
-      pin: DEFAULT_PIN_HASH
-    };
+    const PAY_API_BASE = "https://bayou-pixel-lab-pay.vercel.app";
 
     const MODE_CONFIG = {
+      bundle3: {
+        label: "3 Photo Rescue Bundle",
+        basePrice: 15,
+        preset: { exp: 20, con: 18, shad: 40, high: 20, vib: 20, warm: 2, usm: 55, vig: 10, autoWb: true }
+      },
       seller: {
         label: "Item Seller Boost",
         basePrice: 15,
@@ -952,8 +903,7 @@
     };
 
     const JOBS_KEY = "bayou_pixel_lab_jobs_v4";
-    const STRIPE_CFG_KEY = "bayou_pixel_lab_stripe_cfg_v3";
-    const IDB_NAME = "BayouPixelLabDB";
+        const IDB_NAME = "BayouPixelLabDB";
     const IDB_STORE = "pendingBlobs";
 
     let currentMode = "seller";
@@ -962,8 +912,12 @@
     // sample preview is a demo — it must never count as an order photo.
     let userPhotoLoaded = false;
     let stackedBaseCanvas = null; // cached stacked raw source
-    let cleanCanvas = document.createElement("canvas");
+    let previewCanvas = document.createElement("canvas");
+    let bundleSettings = [];
+    let sourceBlobs = [];
     let activeJob = null;
+    let bundlePreviewIndex = 0;
+    let bundleCleanBlobs = [];
     let renderTimer = null;
 
     // Interactive Editor Transform & Tone State
@@ -1010,11 +964,11 @@
       });
     }
 
-    async function savePendingSnapshot(job, beforeBlob, cleanBlob) {
+    async function savePendingSnapshot(job, beforeBlob, sourceBlobList, settingsList) {
       const db = await openIDB();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(IDB_STORE, "readwrite");
-        tx.objectStore(IDB_STORE).put({ job, beforeBlob, cleanBlob }, "latest");
+        tx.objectStore(IDB_STORE).put({ job, beforeBlob, sourceBlobs: sourceBlobList || [], settingsList: settingsList || [] }, "latest");
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       });
@@ -1048,32 +1002,6 @@
     }
 
     /* ---------------- Settings & Jobs ---------------- */
-    function getStripeCfg() {
-      let cfg;
-      try {
-        cfg = { ...STRIPE_DEFAULTS, ...JSON.parse(localStorage.getItem(STRIPE_CFG_KEY) || "{}") };
-      } catch {
-        cfg = { ...STRIPE_DEFAULTS };
-      }
-      // Migrate a previously stored plain-text PIN to its hash, once.
-      if (cfg.pin && !/^[0-9a-f]{16}$/.test(cfg.pin)) {
-        cfg.pin = pinHash(cfg.pin);
-        try { saveStripeCfg(cfg); } catch {}
-      }
-      return cfg;
-    }
-    function saveStripeCfg(cfg) { localStorage.setItem(STRIPE_CFG_KEY, JSON.stringify(cfg)); }
-
-    function loadStripeCfgIntoForm() {
-      const cfg = getStripeCfg();
-      document.getElementById("cfgSessionApi").value = cfg.sessionApi || "";
-      document.getElementById("cfgLinkSeller").value = cfg.seller || "";
-      document.getElementById("cfgLinkMacro").value = cfg.macro || "";
-      document.getElementById("cfgLinkEstate").value = cfg.realestate || "";
-      document.getElementById("cfgLinkRescue").value = cfg.rescue || "";
-      document.getElementById("cfgNewPin").value = "";
-    }
-
     function getJobs() {
       try { return JSON.parse(localStorage.getItem(JOBS_KEY) || "[]"); } catch { return []; }
     }
@@ -1120,7 +1048,6 @@
       saveJobs(getJobs().filter(x => x.id !== id));
       if (activeJob && activeJob.id === id) activeJob = null;
       deletePendingSnapshotIfJob(id);
-      renderAdminList();
       refreshJobUI();
       calcQuote();
       const out = document.getElementById("lookupResult");
@@ -1143,7 +1070,7 @@
       const base = MODE_CONFIG[currentMode].basePrice;
       const rush = document.getElementById("rushCheck").checked ? 10 : 0;
       const extraStack = currentMode === "macro" && loadedImages.length > 25
-        ? Math.ceil((loadedImages.length - 25) / 25) * 10
+        ? Math.ceil((Math.min(loadedImages.length,100) - 25) / 25) * 10
         : 0;
       const total = base + rush + extraStack;
       document.getElementById("quoteTotal").textContent = `$${total}`;
@@ -1152,8 +1079,9 @@
       // even if the customer switches services afterwards.
       const payTotal = (activeJob && !activeJob.paid) ? activeJob.total : total;
       document.getElementById("payBtnAmount").textContent = `$${payTotal}`;
-      document.getElementById("quoteBreakdown").textContent =
-        `Base $${base}` + (extraStack ? ` + Stack $${extraStack}` : "") + (rush ? ` + Rush $${rush}` : " • Preview Free First");
+      document.getElementById("quoteBreakdown").textContent = currentMode === "bundle3"
+        ? `3 photos for $15` + (rush ? ` + Priority $${rush} = $${total}` : " • Preview Free First")
+        : `Base $${base}` + (extraStack ? ` + Stack $${extraStack}` : "") + (rush ? ` + Rush $${rush}` : " • Preview Free First");
       return total;
     }
 
@@ -1332,7 +1260,11 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
 
       // Cover scale so the crop box is completely filled at 1.0x
       const coverScale = Math.max(outW / effW, outH / effH);
-      const totalScale = coverScale * editState.zoom;
+      // Inscribed-rectangle compensation: when straightening, scale enough
+      // that rotated corners never expose black wedges inside the crop.
+      const a = Math.abs(editState.angle * Math.PI / 180);
+      const wedgeScale = Math.cos(a) + Math.sin(a) * Math.max(outW / outH, outH / outW);
+      const totalScale = coverScale * editState.zoom * wedgeScale;
 
       ctx.save();
       ctx.translate(outW / 2 + editState.panX * outW, outH / 2 + editState.panY * outH);
@@ -1372,10 +1304,10 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         if (count > 50) {
           const rAvg = rSum / count, gAvg = gSum / count, bAvg = bSum / count;
           const gray = (rAvg + gAvg + bAvg) / 3;
-          const damp = 0.55;
-          rGain = 1 + (Math.min(1.22, Math.max(0.82, gray / (rAvg || 1))) - 1) * damp;
-          gGain = 1 + (Math.min(1.18, Math.max(0.86, gray / (gAvg || 1))) - 1) * damp;
-          bGain = 1 + (Math.min(1.24, Math.max(0.82, gray / (bAvg || 1))) - 1) * damp;
+          const damp = 0.88;
+          rGain = 1 + (Math.min(1.45, Math.max(0.68, gray / (rAvg || 1))) - 1) * damp;
+          gGain = 1 + (Math.min(1.30, Math.max(0.78, gray / (gAvg || 1))) - 1) * damp;
+          bGain = 1 + (Math.min(1.55, Math.max(0.65, gray / (bAvg || 1))) - 1) * damp;
         }
       }
 
@@ -1480,23 +1412,31 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     }
 
     function drawWatermarkedAfter(sourceCanvas, isPaid) {
-      afterCanvas.width = sourceCanvas.width;
-      afterCanvas.height = sourceCanvas.height;
+      const maxPreview = 720;
+      const scale = Math.min(1, maxPreview / Math.max(sourceCanvas.width, sourceCanvas.height));
+      afterCanvas.width = Math.max(1, Math.round(sourceCanvas.width * scale));
+      afterCanvas.height = Math.max(1, Math.round(sourceCanvas.height * scale));
       const actx = afterCanvas.getContext("2d");
       actx.clearRect(0, 0, afterCanvas.width, afterCanvas.height);
-      actx.drawImage(sourceCanvas, 0, 0);
-
+      actx.drawImage(sourceCanvas, 0, 0, afterCanvas.width, afterCanvas.height);
       if (!isPaid) {
         actx.save();
+        actx.fillStyle = "rgba(8,16,32,0.16)";
+        actx.fillRect(0, 0, afterCanvas.width, afterCanvas.height);
         actx.translate(afterCanvas.width / 2, afterCanvas.height / 2);
         actx.rotate(-0.34);
-        actx.font = `800 ${Math.max(20, Math.round(afterCanvas.width * 0.045))}px "Plus Jakarta Sans", sans-serif`;
-        actx.fillStyle = "rgba(255, 255, 255, 0.28)";
+        actx.font = `900 ${Math.max(22, Math.round(afterCanvas.width * 0.065))}px sans-serif`;
         actx.textAlign = "center";
-        for (let y = -afterCanvas.height; y <= afterCanvas.height; y += 130) {
+        for (let y = -afterCanvas.height; y <= afterCanvas.height; y += 86) {
+          actx.fillStyle = "rgba(0,0,0,0.42)";
+          actx.fillText("BAYOU PIXEL LAB • PREVIEW", 2, y + 2);
+          actx.fillStyle = "rgba(255,255,255,0.52)";
           actx.fillText("BAYOU PIXEL LAB • PREVIEW", 0, y);
         }
         actx.restore();
+        actx.strokeStyle = "rgba(245,158,11,0.9)";
+        actx.lineWidth = Math.max(6, afterCanvas.width * 0.012);
+        actx.strokeRect(0, 0, afterCanvas.width, afterCanvas.height);
       }
     }
 
@@ -1519,9 +1459,12 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       dividerLine.style.left = `${val}%`;
     }
 
-    function renderEditorNow(maxDim = 900) {
+    function renderEditorNow(maxDim = 720) {
       if (!loadedImages.length) return;
-      if (!stackedBaseCanvas) {
+      if (currentMode === "bundle3") {
+        const idx = Math.min(bundlePreviewIndex, loadedImages.length - 1);
+        stackedBaseCanvas = buildStackedSource([loadedImages[idx]], 1600);
+      } else if (!stackedBaseCanvas) {
         stackedBaseCanvas = buildStackedSource(loadedImages, 1600);
       }
       updateViewerAspect();
@@ -1531,14 +1474,14 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       beforeCanvas.height = framedBefore.height;
       beforeCanvas.getContext("2d").drawImage(framedBefore, 0, 0);
 
-      cleanCanvas = applyProEnhancement(framedBefore);
-      drawWatermarkedAfter(cleanCanvas, activeJob ? activeJob.paid : false);
+      previewCanvas = applyProEnhancement(framedBefore);
+      drawWatermarkedAfter(previewCanvas, activeJob ? activeJob.paid : false);
       updateSplit();
     }
 
     function scheduleRender(delay = 35) {
       clearTimeout(renderTimer);
-      renderTimer = setTimeout(() => renderEditorNow(900), delay);
+      renderTimer = setTimeout(() => renderEditorNow(720), delay);
     }
 
     /* ---------------- Sync Sliders & Presets ---------------- */
@@ -1577,7 +1520,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       const p = MODE_CONFIG[mode].preset;
       Object.assign(editState, p);
       syncControlsFromState();
-      renderEditorNow(900);
+      renderEditorNow(720);
     }
 
     /* ---------------- Touch Pinch-Zoom & Drag-Pan ---------------- */
@@ -1679,31 +1622,75 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     });
 
     /* ---------------- UI Event Bindings ---------------- */
-    document.querySelectorAll(".mode-card").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-card").forEach(b => b.classList.remove("selected"));
-        btn.classList.add("selected");
-        currentMode = btn.dataset.mode;
-        const isSeller = currentMode === "seller";
-        document.getElementById("sellerFields").classList.toggle("hidden", !isSeller);
-        document.getElementById("listingCard").classList.toggle("hidden", !isSeller);
-        calcQuote();
-        applyModePreset(currentMode);
+    function renderBundlePhotoPicker() {
+      const picker = document.getElementById("bundlePhotoPicker");
+      const buttons = document.getElementById("bundlePhotoButtons");
+      const isBundle = currentMode === "bundle3";
+      picker.classList.toggle("hidden", !isBundle || !userPhotoLoaded || !loadedImages.length);
+      document.getElementById("bundleDownloadNote").classList.toggle("hidden", !isBundle);
+      document.getElementById("photoInputLabel").textContent = isBundle
+        ? "Upload up to 3 Photos — 3 Photo Rescue Bundle ($15)"
+        : "Upload Photo(s) — 1 shot or multiple frames for Focus Stack";
+      document.getElementById("downloadBtnLabel").textContent = isBundle
+        ? "Download Clean Photos (ZIP)"
+        : "Download Clean Image (Full-Res PNG)";
+      buttons.innerHTML = "";
+      if (!isBundle) return;
+      loadedImages.slice(0, 3).forEach((_, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-secondary";
+        btn.style.width = "auto";
+        btn.textContent = `Photo ${i + 1}`;
+        btn.setAttribute("aria-pressed", i === bundlePreviewIndex ? "true" : "false");
+        if (i === bundlePreviewIndex) btn.style.outline = "3px solid var(--teal)";
+        btn.addEventListener("click", () => {
+          bundleSettings[bundlePreviewIndex] = { ...editState };
+          bundlePreviewIndex = i;
+          if (bundleSettings[i]) Object.assign(editState, bundleSettings[i]);
+          syncControlsFromState();
+          stackedBaseCanvas = null;
+          renderBundlePhotoPicker();
+          renderEditorNow(720);
+        });
+        buttons.appendChild(btn);
       });
+    }
+
+    function selectMode(mode) {
+      if (!Object.prototype.hasOwnProperty.call(MODE_CONFIG, mode)) return false;
+      currentMode = mode;
+      document.querySelectorAll(".mode-card").forEach(b => {
+        b.classList.toggle("selected", b.dataset.mode === mode);
+      });
+      const isSeller = currentMode === "seller";
+      document.getElementById("sellerFields").classList.toggle("hidden", !isSeller);
+      document.getElementById("listingCard").classList.toggle("hidden", !isSeller);
+      stackedBaseCanvas = null;
+      bundlePreviewIndex = 0;
+      if (currentMode === "seller" || currentMode === "bundle3") editState.crop = "square";
+      renderBundlePhotoPicker();
+      calcQuote();
+      applyModePreset(currentMode);
+      return true;
+    }
+
+    document.querySelectorAll(".mode-card").forEach(btn => {
+      btn.addEventListener("click", () => selectMode(btn.dataset.mode));
     });
+
+    // Storefront deep links may preselect a service with ?mode=bundle3|rescue|seller|macro|realestate.
+    // Allowlist only: unknown values keep the default mode and never affect pricing/payment.
+    selectMode(new URLSearchParams(window.location.search).get("mode"));
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
-        ["order", "lookup", "admin"].forEach(t => {
+        ["order", "lookup"].forEach(t => {
           document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
         });
-        if (target === "admin") {
-          loadStripeCfgIntoForm();
-          renderAdminList();
-        }
       });
     });
 
@@ -1724,25 +1711,25 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         editState.panX = 0;
         editState.panY = 0;
         syncControlsFromState();
-        renderEditorNow(900);
+        renderEditorNow(720);
       });
     });
 
     document.getElementById("rotLeftBtn").addEventListener("click", () => {
       editState.rot90 = (editState.rot90 - 90 + 360) % 360;
-      renderEditorNow(900);
+      renderEditorNow(720);
     });
     document.getElementById("rotRightBtn").addEventListener("click", () => {
       editState.rot90 = (editState.rot90 + 90) % 360;
-      renderEditorNow(900);
+      renderEditorNow(720);
     });
     document.getElementById("flipHBtn").addEventListener("click", () => {
       editState.flipH = !editState.flipH;
-      renderEditorNow(900);
+      renderEditorNow(720);
     });
     document.getElementById("flipVBtn").addEventListener("click", () => {
       editState.flipV = !editState.flipV;
-      renderEditorNow(900);
+      renderEditorNow(720);
     });
     document.getElementById("centerCropBtn").addEventListener("click", () => {
       editState.zoom = 1.0;
@@ -1750,7 +1737,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       editState.panY = 0;
       editState.angle = 0;
       syncControlsFromState();
-      renderEditorNow(900);
+      renderEditorNow(720);
     });
 
     document.getElementById("instantGlowBtn").addEventListener("click", () => {
@@ -1767,7 +1754,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         exp: 0, con: 0, shad: 0, high: 0, vib: 0, warm: 0, usm: 0, vig: 0, autoWb: false
       });
       syncControlsFromState();
-      renderEditorNow(900);
+      renderEditorNow(720);
     });
 
     // Hold to Compare Original
@@ -1808,12 +1795,12 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
 
     document.getElementById("autoWbCheck").addEventListener("change", e => {
       editState.autoWb = e.target.checked;
-      renderEditorNow(900);
+      renderEditorNow(720);
     });
     document.getElementById("trueStackCheck").addEventListener("change", e => {
       editState.trueStack = e.target.checked;
       stackedBaseCanvas = null;
-      renderEditorNow(900);
+      renderEditorNow(720);
     });
 
     splitSlider.addEventListener("input", updateSplit);
@@ -1823,8 +1810,13 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     });
 
     document.getElementById("photoInput").addEventListener("change", async e => {
-      const files = Array.from(e.target.files || []);
+      let files = Array.from(e.target.files || []);
       if (!files.length) return;
+      const bundleTrimmed = currentMode === "bundle3" && files.length > 3;
+      if (bundleTrimmed) files = files.slice(0, 3);
+      const macroTrimmed = currentMode === "macro" && files.length > 100;
+      if (macroTrimmed) files = files.slice(0, 100);
+      sourceBlobs = files.slice();
       userPhotoLoaded = true;
       loadedImages = await Promise.all(files.map(file => new Promise(resolve => {
         const reader = new FileReader();
@@ -1836,6 +1828,10 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         reader.readAsDataURL(file);
       })));
       stackedBaseCanvas = null;
+      bundlePreviewIndex = 0;
+      bundleCleanBlobs = [];
+      bundleSettings = loadedImages.map((img) => ({ ...editState, crop: "square", angle: estimateTilt(img), zoom: 1, panX: 0, panY: 0, rot90: 0, flipH: false, flipV: false }));
+      if (bundleSettings[0]) Object.assign(editState, bundleSettings[0]);
       editState.zoom = 1.0;
       editState.panX = 0;
       editState.panY = 0;
@@ -1843,11 +1839,65 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       editState.angle = 0;
       activeJob = null;
       refreshJobUI();
+      renderBundlePhotoPicker();
       calcQuote();
       applyModePreset(currentMode);
       document.getElementById("previewMeta").innerHTML =
-        `${loadedImages.length} photo(s) loaded — zoom, pan, or fine-tune above, then tap <strong>Lock In Edited Photo &amp; Start Order</strong>.`;
+        `${loadedImages.length} photo(s) loaded${bundleTrimmed ? " — bundle keeps the first 3 only" : ""}${macroTrimmed ? " — macro supports up to 100 frames" : ""} — zoom, pan, or fine-tune above, then tap <strong>Lock In Edited Photo &amp; Start Order</strong>.`;
     });
+
+
+    /* Auto-straighten: projection-profile edge energy on a tiny grayscale
+       copy. Returns correction angle in degrees, clamped to +/-8. */
+    function estimateTilt(img) {
+      try {
+        const w = 160, h = Math.max(40, Math.round(160 * img.height / img.width));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(img, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data;
+        const gray = new Float32Array(w * h);
+        for (let i = 0; i < w * h; i++) gray[i] = 0.299*d[i*4] + 0.587*d[i*4+1] + 0.114*d[i*4+2];
+        let bestAngle = 0, bestScore = -1;
+        for (let deg = -8; deg <= 8; deg += 0.5) {
+          const a = deg * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+          const rows = new Float64Array(h + w);
+          for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) {
+            const edge = Math.abs(gray[(yy+1)*w+xx] - gray[(yy-1)*w+xx]);
+            const r = Math.round((xx - w/2) * sa + (yy - h/2) * ca + (h+w)/2);
+            if (r >= 0 && r < rows.length) rows[r] += edge;
+          }
+          let score = 0; for (const v of rows) score += v * v;
+          if (score > bestScore) { bestScore = score; bestAngle = deg; }
+        }
+        return Math.max(-8, Math.min(8, -bestAngle));
+      } catch { return 0; }
+    }
+    const CRC_TABLE = (() => { const t = []; for (let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;} return t; })();
+    function crc32(bytes){let c=0xFFFFFFFF;for(const b of bytes)c=CRC_TABLE[(c^b)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+    async function makeZipBlob(files){
+      const enc=new TextEncoder(), chunks=[], central=[]; let offset=0;
+      for(const f of files){
+        const name=enc.encode(f.name), data=new Uint8Array(await f.blob.arrayBuffer()), crc=crc32(data);
+        const head=new DataView(new ArrayBuffer(30));
+        head.setUint32(0,0x04034b50,true);head.setUint16(4,20,true);head.setUint16(8,0,true);
+        head.setUint32(14,crc,true);head.setUint32(18,data.length,true);head.setUint32(22,data.length,true);head.setUint16(26,name.length,true);
+        chunks.push(new Uint8Array(head.buffer),name,data);
+        const cen=new DataView(new ArrayBuffer(46));
+        cen.setUint32(0,0x02014b50,true);cen.setUint16(4,20,true);cen.setUint16(6,20,true);
+        cen.setUint32(16,crc,true);cen.setUint32(20,data.length,true);cen.setUint32(24,data.length,true);cen.setUint16(28,name.length,true);cen.setUint32(42,offset,true);
+        central.push(new Uint8Array(cen.buffer),name); offset+=30+name.length+data.length;
+      }
+      const cenSize=central.reduce((a,c)=>a+c.length,0), end=new DataView(new ArrayBuffer(22));
+      end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);
+      end.setUint32(12,cenSize,true);end.setUint32(16,offset,true);
+      return new Blob([...chunks,...central,new Uint8Array(end.buffer)],{type:"application/zip"});
+    }
+    function strongJobId(){
+      const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", bytes=new Uint8Array(12);
+      crypto.getRandomValues(bytes);
+      return `BPL-${new Date().toISOString().slice(0,10).replace(/-/g,"")}-${Array.from(bytes,b=>alphabet[b%alphabet.length]).join("")}`;
+    }
 
     /* ---------------- Order Lock-In & Checkout ---------------- */
     function refreshJobUI() {
@@ -1856,7 +1906,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       if (!activeJob) {
         badge.textContent = "PREVIEW (WATERMARKED)";
         badge.className = "status-badge";
-        document.getElementById("stripePayBtn").disabled = true;
+        document.getElementById("stripePayBtn").disabled = false;
         document.getElementById("downloadBtn").disabled = true;
         return;
       }
@@ -1873,15 +1923,36 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         // Pay shows the locked-in order's amount, never the picker total.
         document.getElementById("payBtnAmount").textContent = `$${activeJob.total}`;
       }
-      drawWatermarkedAfter(cleanCanvas, paid);
+      drawWatermarkedAfter(previewCanvas, paid);
     }
 
-    document.getElementById("processBtn").addEventListener("click", () => {
+    async function buildBundleCleanBlobs() {
+      const blobs = [];
+      const saved = { ...editState };
+      for (let i = 0; i < Math.min(3, loadedImages.length); i++) {
+        if (bundleSettings[i]) Object.assign(editState, bundleSettings[i]);
+        const source = buildStackedSource([loadedImages[i]], 2000);
+        const framed = renderFramedCanvas(source, 2000);
+        blobs.push(await canvasToBlob(applyProEnhancement(framed)));
+      }
+      Object.assign(editState, saved);
+      return blobs;
+    }
+    async function renderPaidCleanBlob() {
+      const source = currentMode === "bundle3"
+        ? buildStackedSource([loadedImages[bundlePreviewIndex] || loadedImages[0]], 2000)
+        : buildStackedSource(loadedImages, 2000);
+      return canvasToBlob(applyProEnhancement(renderFramedCanvas(source, 2000)));
+    }
+
+    async function lockInOrder() {
       // Lock In requires a real uploaded photo plus name and email. The
       // built-in sample preview is a demo only — it must not create an
       // order, and an empty name/email must not create a payable order.
       const missing = [];
       if (!userPhotoLoaded || !loadedImages.length) missing.push("upload a photo");
+      if (currentMode === "bundle3" && loadedImages.length > 3) missing.push("re-upload with up to 3 photos for the bundle");
+      if (currentMode === "macro" && (loadedImages.length < 2 || loadedImages.length > 100)) missing.push("upload 2 to 100 macro frames");
       const lockName = document.getElementById("clientName").value.trim();
       const lockEmail = document.getElementById("clientEmail").value.trim();
       if (!lockName) missing.push("enter your name");
@@ -1894,12 +1965,15 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         return;
       }
 
-      // Render high-res version (up to 2000px) when locking in the order
-      stackedBaseCanvas = buildStackedSource(loadedImages, 2000);
-      renderEditorNow(2000);
+      // Do not render/store a full-res clean file before payment. Keep only
+      // source photos + settings in this browser; paid render happens after
+      // the server re-checks the token at Download time.
+      bundleCleanBlobs = [];
+      if (currentMode === "bundle3") bundleSettings[bundlePreviewIndex] = { ...editState };
+      renderEditorNow(720);
 
       const total = calcQuote();
-      const jobId = `BPL-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const jobId = strongJobId();
 
       activeJob = {
         id: jobId,
@@ -1909,7 +1983,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         clientEmail: document.getElementById("clientEmail").value.trim(),
         total,
         rush: document.getElementById("rushCheck").checked,
-        imageCount: loadedImages.length,
+        imageCount: currentMode === "bundle3" ? Math.min(3, loadedImages.length) : loadedImages.length,
         paid: false,
         listingCopy: buildListingCopy(),
         createdAt: new Date().toLocaleString()
@@ -1922,15 +1996,15 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       saveJobs(jobs);
 
       document.getElementById("previewMeta").innerHTML =
-        `Order <strong>${jobId}</strong> locked in at full resolution — tap <strong>Pay with Stripe Checkout</strong> below.`;
+        `Order <strong>${jobId}</strong> locked in — keep this browser open until after download — tap <strong>Pay with Stripe Checkout</strong> below.`;
       document.getElementById("checkoutCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
+    }
+    document.getElementById("processBtn").addEventListener("click", lockInOrder);
 
     /* Bayou Pixel Lab — client payment patch.
        Apply to live index.html per INTEGRATION.md. This file is the replacement
        code, not a standalone script: it uses the page's existing helpers
-       (getStripeCfg, getJobs, saveJobs, loadPendingSnapshot, drawBlobToCanvas,
-       refreshJobUI, activeJob, cleanCanvas, beforeCanvas).
+       (getJobs, saveJobs, loadPendingSnapshot, drawBlobToCanvas, refreshJobUI).
 
        Rules enforced here:
        - ?payment=success alone unlocks NOTHING. Only a Stripe session_id that
@@ -1942,11 +2016,7 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     const SUPPORT_EMAIL = "broussarddoesitall@gmail.com";
     const TOKEN_PREFIX = "bpl_unlock_token_";
 
-    function payApiBase() {
-      // Owner sets this once in Owner & Stripe -> Session API, e.g.
-      // https://bayou-pixel-lab-pay.vercel.app  (no trailing slash)
-      return (getStripeCfg().sessionApi || "").replace(/\/+$/, "");
-    }
+    function payApiBase() { return PAY_API_BASE; }
     function storedToken(jobId) {
       try { return localStorage.getItem(TOKEN_PREFIX + jobId) || ""; } catch { return ""; }
     }
@@ -1969,7 +2039,12 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
 
     /* ---- Replacement for the stripePayBtn click handler body ---- */
     async function startStripeCheckout() {
-      if (!activeJob) return;
+      // No order yet: run Lock In, which lists exactly what is missing
+      // (photo, name, email). If it succeeds, carry straight on to checkout.
+      if (!activeJob) {
+        await lockInOrder();
+        if (!activeJob) return;
+      }
       const base = payApiBase();
       const payBtn = document.getElementById("stripePayBtn");
       if (!base) {
@@ -1978,9 +2053,9 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         return;
       }
       try {
-        const [beforeBlob, cleanBlob] = await Promise.all([
-          canvasToBlob(beforeCanvas), canvasToBlob(cleanCanvas)]);
-        await savePendingSnapshot(activeJob, beforeBlob, cleanBlob);
+        const beforeBlob = await canvasToBlob(beforeCanvas);
+        const settingsList = activeJob.mode === "bundle3" ? bundleSettings : [{ ...editState }];
+        await savePendingSnapshot(activeJob, beforeBlob, sourceBlobs, settingsList);
       } catch (err) { console.warn("IndexedDB snapshot warning:", err); }
 
       payBtn.disabled = true;
@@ -2047,6 +2122,17 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         const snap = await loadPendingSnapshot().catch(() => null);
         if (snap && snap.job && snap.job.id === data.job_id) {
           activeJob = { ...snap.job, paid: true };
+          bundleCleanBlobs = [];
+          bundleSettings = Array.isArray(snap.settingsList) ? snap.settingsList : [];
+          sourceBlobs = Array.isArray(snap.sourceBlobs) ? snap.sourceBlobs : [];
+          if (sourceBlobs.length) {
+            loadedImages = await Promise.all(sourceBlobs.map(blob => new Promise(resolve => {
+              const img = new Image(); img.onload = () => resolve(img); img.src = URL.createObjectURL(blob);
+            })));
+            userPhotoLoaded = true; stackedBaseCanvas = null;
+          }
+          if (bundleSettings[0]) Object.assign(editState, bundleSettings[0]);
+          if (activeJob.mode) selectMode(activeJob.mode);
           const jobs = getJobs().map(j => j.id === activeJob.id ? activeJob : j);
           if (!jobs.some(j => j.id === activeJob.id)) jobs.unshift(activeJob);
           saveJobs(jobs);
@@ -2054,12 +2140,12 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
             document.getElementById("listingOutput").textContent = snap.job.listingCopy;
           }
           if (snap.beforeBlob) drawBlobToCanvas(snap.beforeBlob, beforeCanvas);
-          if (snap.cleanBlob) drawBlobToCanvas(snap.cleanBlob, cleanCanvas, () => refreshJobUI());
-          else refreshJobUI();
+          renderEditorNow(720);
+          refreshJobUI();
         }
         banner.innerHTML =
           `<strong>Payment confirmed!</strong> Order <strong>${data.job_id}</strong> is unlocked — ` +
-          `tap <strong>Download Clean Image (Full-Res PNG)</strong> below. ` +
+          `tap <strong>Download</strong> below${data.mode === "bundle3" ? " to save each clean photo" : ""}. ` +
           `Keep this browser for your download; if anything goes wrong, email ${SUPPORT_EMAIL} ` +
           `with your order number and we'll make it right.`;
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -2088,10 +2174,38 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
           `Stripe sent you back with, or email ${SUPPORT_EMAIL} with order ${activeJob.id}.`);
         return;
       }
+      if (activeJob.mode === "bundle3") {
+        if (!loadedImages.length) {
+          alert(`Payment is verified, but the bundle photos are not in this browser. Email ${SUPPORT_EMAIL} with order ${activeJob.id} for a refund or manual help.`);
+          return;
+        }
+        bundleCleanBlobs = await buildBundleCleanBlobs();
+        try {
+          const zip = await makeZipBlob(bundleCleanBlobs.map((blob,i)=>({name:`${activeJob.id}_bayou_pixel_lab_${i+1}.png`,blob})));
+          const url = URL.createObjectURL(zip); const a = document.createElement("a");
+          a.download = `${activeJob.id}_bayou_pixel_lab.zip`; a.href = url; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        } catch {
+          for (let i = 0; i < bundleCleanBlobs.length; i++) {
+            const url = URL.createObjectURL(bundleCleanBlobs[i]); const a = document.createElement("a");
+            a.download = `${activeJob.id}_bayou_pixel_lab_${i + 1}.png`; a.href = url; a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            await new Promise(resolve => setTimeout(resolve, 350));
+          }
+        }
+        bundleCleanBlobs = [];
+        return;
+      }
+      if (!loadedImages.length) {
+        alert(`Payment is verified, but the photo is not in this browser. Email ${SUPPORT_EMAIL} with order ${activeJob.id} for a refund or manual help.`);
+        return;
+      }
+      const cleanBlob = await renderPaidCleanBlob();
+      const url = URL.createObjectURL(cleanBlob);
       const link = document.createElement("a");
       link.download = `${activeJob.id}_bayou_pixel_lab.png`;
-      link.href = cleanCanvas.toDataURL("image/png");
-      link.click();
+      link.href = url; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
 
     document.getElementById("stripePayBtn").addEventListener("click", startStripeCheckout);
@@ -2113,78 +2227,30 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       }
     });
 
-    /* ---------------- Admin & Order Lookup ---------------- */
-    document.getElementById("unlockAdminBtn").addEventListener("click", () => {
-      const cfg = getStripeCfg();
-      if (pinHash(document.getElementById("adminPinInput").value.trim()) === (cfg.pin || DEFAULT_PIN_HASH)) {
-        document.getElementById("adminLockBox").classList.add("hidden");
-        document.getElementById("adminUnlockedArea").classList.remove("hidden");
-        document.getElementById("pinErrorMsg").textContent = "";
-      } else {
-        document.getElementById("pinErrorMsg").textContent = "Incorrect PIN.";
-      }
-    });
-
-    document.getElementById("saveStripeCfgBtn").addEventListener("click", () => {
-      const newPin = document.getElementById("cfgNewPin").value.trim();
-      const currentPin = getStripeCfg().pin || DEFAULT_PIN_HASH;
-      saveStripeCfg({
-        sessionApi: document.getElementById("cfgSessionApi").value.trim(),
-        seller: document.getElementById("cfgLinkSeller").value.trim(),
-        macro: document.getElementById("cfgLinkMacro").value.trim(),
-        realestate: document.getElementById("cfgLinkEstate").value.trim(),
-        rescue: document.getElementById("cfgLinkRescue").value.trim(),
-        pin: newPin ? pinHash(newPin) : currentPin
-      });
-      document.getElementById("cfgSavedMsg").textContent = "Live Stripe settings saved!";
-      setTimeout(() => { document.getElementById("cfgSavedMsg").textContent = ""; }, 2500);
-    });
-
-    function renderAdminList() {
-      const jobs = getJobs();
-      const el = document.getElementById("adminList");
-      if (!jobs.length) {
-        el.innerHTML = "<p style='color:var(--muted)'>No orders logged yet.</p>";
-        return;
-      }
-      el.innerHTML = jobs.map(j => `
-        <div class="job-item">
-          <strong>${j.id}</strong> — ${j.modeLabel} — <strong>$${j.total}</strong>
-          <span class="status-badge ${j.paid ? "paid" : ""}" style="margin-left:8px;">
-            ${j.paid ? "PAID (STRIPE)" : "UNPAID"}
-          </span>
-          <div style="color:var(--muted);margin-top:4px;">
-            Client: ${j.clientName || "Guest"} (${j.clientEmail || "n/a"}) • ${j.createdAt}
-          </div>
-          <div style="margin-top:8px;display:flex;gap:8px;">
-            ${j.paid ? "" : `<button type="button" class="btn btn-stripe" style="width:auto;padding:8px 14px;" onclick="payJobFor('${j.id}')">Pay $${j.total} with Stripe</button>`}
-            <button type="button" class="btn btn-secondary" style="width:auto;padding:8px 14px;" onclick="deleteJobFor('${j.id}', this)">Delete order</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    document.getElementById("lookupBtn").addEventListener("click", () => {
+    /* ---------------- Order Lookup / Recovery ---------------- */
+    document.getElementById("lookupBtn").addEventListener("click", async () => {
       const code = document.getElementById("lookupInput").value.trim().toUpperCase();
-      const found = getJobs().find(j => j.id.toUpperCase() === code);
+      const email = document.getElementById("lookupEmail").value.trim();
       const out = document.getElementById("lookupResult");
-      if (!found) {
-        out.innerHTML = "<p style='color:var(--warn)'>No order found with that ID.</p>";
+      const found = getJobs().find(j => j.id.toUpperCase() === code);
+      if (found) {
+        out.innerHTML = `<div class="job-item"><strong>${found.id}</strong> — ${found.modeLabel} — <strong>$${found.total}</strong>
+          <span class="status-badge ${found.paid ? "paid" : ""}">${found.paid ? "PAID (STRIPE)" : "UNPAID"}</span>
+          <div style="margin-top:6px;color:var(--muted);">Created: ${found.createdAt}. This record is from this browser.</div></div>`;
         return;
       }
-      out.innerHTML = `
-        <div class="job-item">
-          <strong>${found.id}</strong> — ${found.modeLabel} — <strong>$${found.total}</strong>
-          <span class="status-badge ${found.paid ? "paid" : ""}" style="margin-left:8px;">
-            ${found.paid ? "PAID (STRIPE)" : "UNPAID"}
-          </span>
-          <div style="margin-top:6px;color:var(--muted);">Created: ${found.createdAt}</div>
-          <div style="margin-top:10px;display:flex;gap:8px;">
-            ${found.paid ? "" : `<button type="button" class="btn btn-stripe" style="width:auto;padding:8px 14px;" onclick="payJobFor('${found.id}')">Pay $${found.total} with Stripe</button>`}
-            <button type="button" class="btn btn-secondary" style="width:auto;padding:8px 14px;" onclick="deleteJobFor('${found.id}', this)">Delete order</button>
-          </div>
-        </div>
-      `;
+      if (!email) { out.innerHTML = "<p style='color:var(--warn)'>Not found in this browser. Add the checkout email to verify payment with Stripe, or email support with the order ID.</p>"; return; }
+      out.textContent = "Verifying payment with Stripe...";
+      try {
+        const resp = await fetch(`${payApiBase()}/api/recover`, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ job_id: code, customer_email: email }), signal: AbortSignal.timeout(15000) });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) throw new Error(data.error || "not_found");
+        storeToken(data.job_id, data.token);
+        out.innerHTML = `<p><strong>Payment verified for ${data.job_id}.</strong> If your photos are still in this browser, reopen the editor to download. If you switched browsers and the photos are gone, email ${SUPPORT_EMAIL} with this order ID for a refund/manual help — the server cannot recreate browser-only photos.</p>`;
+      } catch (err) {
+        out.innerHTML = `<p style='color:var(--warn)'>Could not verify (${err.message}). Check the order ID/email, or email ${SUPPORT_EMAIL}.</p>`;
+      }
     });
 
     /* ---------------- Init & Stripe Return ---------------- */
@@ -2203,19 +2269,18 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       img.src = sample.toDataURL("image/png");
     }
 
-    function togglePayHelp() {
+    window.togglePayHelp = function() {
       document.getElementById("payHelpPanel").classList.toggle("hidden");
     }
 
     (async () => {
       calcQuote();
       buildListingCopy();
-      loadStripeCfgIntoForm();
-      renderAdminList();
       syncControlsFromState();
       const restored = await checkStripeReturn();
       if (!restored) initDefaultPreview();
     })();
+  })();
   </script>
 </body>
 </html>
