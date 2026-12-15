@@ -572,44 +572,23 @@
             </div>
 
             <div class="mode-grid" id="modeGrid">
-              <button type="button" class="mode-card" data-mode="bundle3">
+              <button type="button" class="mode-card selected" data-mode="bundle3">
                 <div class="mode-top">
                   <span>3 Photo Rescue Bundle</span>
-                  <span class="mode-price">$15</span>
+                  <span class="mode-price">$10</span>
                 </div>
-                <div class="mode-desc">Up to 3 photos cleaned for one flat price — each photo auto-balanced, straightened, background-cleaned and deblurred</div>
+                <div class="mode-desc">Up to 3 photos cleaned for $10 flat — best value — each photo auto-balanced, straightened, background-cleaned and deblurred</div>
               </button>
-              <button type="button" class="mode-card selected" data-mode="seller">
+              <button type="button" class="mode-card" data-mode="seller">
                 <div class="mode-top">
                   <span>Item Seller Boost</span>
                   <span class="mode-price">$15</span>
                 </div>
-                <div class="mode-desc">Pop your item + buyer-ready Marketplace post</div>
-              </button>
-              <button type="button" class="mode-card" data-mode="macro">
-                <div class="mode-top">
-                  <span>Macro Focus Stack</span>
-                  <span class="mode-price">$20</span>
-                </div>
-                <div class="mode-desc">Blend focal slices for tack-sharp edge-to-edge detail</div>
-              </button>
-              <button type="button" class="mode-card" data-mode="realestate">
-                <div class="mode-top">
-                  <span>Real Estate Polish</span>
-                  <span class="mode-price">$35</span>
-                </div>
-                <div class="mode-desc">Bright rooms, shadow lift &amp; clean white balance</div>
-              </button>
-              <button type="button" class="mode-card" data-mode="rescue">
-                <div class="mode-top">
-                  <span>Everyday Photo Rescue</span>
-                  <span class="mode-price">$10</span>
-                </div>
-                <div class="mode-desc">Bring dim, yellow, or soft photos back to life</div>
+                <div class="mode-desc">One item photo + buyer-ready Marketplace listing text</div>
               </button>
             </div>
 
-            <label for="photoInput" id="photoInputLabel">Upload Photo(s) — 1 shot or multiple frames for Focus Stack</label>
+            <label for="photoInput" id="photoInputLabel">Upload up to 3 Photos — 3 Photo Rescue Bundle ($10)</label>
             <input id="photoInput" type="file" accept="image/*" multiple />
             <div id="bundlePhotoPicker" class="hidden" style="margin-top:8px;">
               <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px;">Bundle preview — tap a photo to check it. Each photo keeps its own crop/settings.</div>
@@ -627,7 +606,7 @@
               </div>
             </div>
 
-            <div id="sellerFields">
+            <div id="sellerFields" class="hidden">
               <div class="row-2">
                 <div>
                   <label for="itemTitle">What Are You Selling?</label>
@@ -664,9 +643,9 @@
             <div class="quote-box">
               <div>
                 <div style="font-size:0.76rem;color:var(--muted);font-weight:600;">Your Total</div>
-                <div id="quoteBreakdown" style="font-size:0.78rem;color:var(--teal);font-weight:600;">Base $15 • Preview Free First</div>
+                <div id="quoteBreakdown" style="font-size:0.78rem;color:var(--teal);font-weight:600;">Up to 3 photos for $10 • Preview Free First</div>
               </div>
-              <div class="quote-total" id="quoteTotal">$15</div>
+              <div class="quote-total" id="quoteTotal">$10</div>
             </div>
 
             <button type="button" class="btn btn-primary" id="processBtn">
@@ -674,7 +653,7 @@
             </button>
           </div>
 
-          <div class="card" id="listingCard">
+          <div class="card hidden" id="listingCard">
             <div class="card-head">
               <h2>Marketplace Listing Text</h2>
               <span class="step-chip">Seller Bonus</span>
@@ -850,7 +829,7 @@
             <p id="payHowTo" style="font-size:0.85rem;font-weight:700;margin:0 0 8px;padding:10px;border:2px solid #f59e0b;border-radius:8px;background:#fffbeb;color:#92400e;">To pay: 1) Upload a photo above &nbsp; 2) Enter your name &amp; email &nbsp; 3) Tap Pay. If anything is missing, we will tell you what to finish first, then take you to secure checkout.</p>
 
             <button type="button" class="btn btn-stripe" id="stripePayBtn">
-              Pay <span id="payBtnAmount">$15</span> with Stripe Checkout
+              Pay <span id="payBtnAmount">$10</span> with Stripe Checkout
             </button>
 
             <button type="button" class="btn btn-secondary" id="payHelpBtn" style="width:100%;margin-top:8px;" onclick="togglePayHelp()">How does Pay work?</button>
@@ -893,7 +872,7 @@
     const MODE_CONFIG = {
       bundle3: {
         label: "3 Photo Rescue Bundle",
-        basePrice: 15,
+        basePrice: 10,
         preset: { exp: 20, con: 18, shad: 40, high: 20, vib: 20, warm: 2, usm: 35, vig: 10, autoWb: true, bgClean: true, bgStrength: 55, deblur: true, deblurStrength: 45 }
       },
       seller: {
@@ -922,7 +901,7 @@
         const IDB_NAME = "BayouPixelLabDB";
     const IDB_STORE = "pendingBlobs";
 
-    let currentMode = "seller";
+    let currentMode = "bundle3";
     let loadedImages = [];
     // True only when the customer uploads a real photo. The built-in
     // sample preview is a demo — it must never count as an order photo.
@@ -1100,7 +1079,7 @@
       const payTotal = (activeJob && !activeJob.paid) ? activeJob.total : total;
       document.getElementById("payBtnAmount").textContent = `$${payTotal}`;
       document.getElementById("quoteBreakdown").textContent = currentMode === "bundle3"
-        ? `3 photos for $15` + (rush ? ` + Priority $${rush} = $${total}` : " • Preview Free First")
+        ? `Up to 3 photos for $10` + (rush ? ` + Priority $${rush} = $${total}` : " • Preview Free First")
         : `Base $${base}` + (extraStack ? ` + Stack $${extraStack}` : "") + (rush ? ` + Rush $${rush}` : " • Preview Free First");
       return total;
     }
@@ -1784,8 +1763,8 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       picker.classList.toggle("hidden", !isBundle || !userPhotoLoaded || !loadedImages.length);
       document.getElementById("bundleDownloadNote").classList.toggle("hidden", !isBundle);
       document.getElementById("photoInputLabel").textContent = isBundle
-        ? "Upload up to 3 Photos — 3 Photo Rescue Bundle ($15)"
-        : "Upload Photo(s) — 1 shot or multiple frames for Focus Stack";
+        ? "Upload up to 3 Photos — 3 Photo Rescue Bundle ($10)"
+        : "Upload up to 3 Photos — 3 Photo Rescue Bundle ($10)";
       document.getElementById("downloadBtnLabel").textContent = isBundle
         ? "Download Clean Photos (ZIP)"
         : "Download Clean Image (Full-Res PNG)";
@@ -1812,8 +1791,11 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       });
     }
 
+    const OFFERED_MODES = new Set(["bundle3", "seller"]);
     function selectMode(mode) {
-      if (!Object.prototype.hasOwnProperty.call(MODE_CONFIG, mode)) return false;
+      // Simplified offer: bundle lead + seller. Rescue/Macro/Real Estate are
+      // hidden for new orders; their config stays only for old paid jobs.
+      if (!OFFERED_MODES.has(mode)) return false;
       currentMode = mode;
       document.querySelectorAll(".mode-card").forEach(b => {
         b.classList.toggle("selected", b.dataset.mode === mode);
@@ -1834,9 +1816,9 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       btn.addEventListener("click", () => selectMode(btn.dataset.mode));
     });
 
-    // Storefront deep links may preselect a service with ?mode=bundle3|rescue|seller|macro|realestate.
+    // Storefront deep links may preselect ?mode=bundle3|seller only.
     // Allowlist only: unknown values keep the default mode and never affect pricing/payment.
-    selectMode(new URLSearchParams(window.location.search).get("mode"));
+    if (!selectMode(new URLSearchParams(window.location.search).get("mode"))) selectMode("bundle3");
 
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
