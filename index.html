@@ -549,7 +549,7 @@
       </div>
       <div class="vibe-pills">
         <span class="vibe-pill">Pinch &amp; Crop Editor</span>
-        <span class="vibe-pill">Real Unsharp Mask</span>
+        <span class="vibe-pill">Background Cleanup + Deblur</span>
         <span class="vibe-pill">Shadow Recovery</span>
         <span class="vibe-pill">Focus Stack</span>
       </div>
@@ -577,7 +577,7 @@
                   <span>3 Photo Rescue Bundle</span>
                   <span class="mode-price">$15</span>
                 </div>
-                <div class="mode-desc">Up to 3 photos cleaned for one flat price — each photo auto-balanced and straightened</div>
+                <div class="mode-desc">Up to 3 photos cleaned for one flat price — each photo auto-balanced, straightened, background-cleaned and deblurred</div>
               </button>
               <button type="button" class="mode-card selected" data-mode="seller">
                 <div class="mode-top">
@@ -801,7 +801,23 @@
                   <label><span>Studio Vignette</span><span id="vigVal">15%</span></label>
                   <input id="vigSlider" type="range" min="0" max="50" step="5" value="15" />
                 </div>
+                <div class="slider-item">
+                  <label><span>Background Cleanup</span><span id="bgVal">55%</span></label>
+                  <input id="bgSlider" type="range" min="0" max="100" step="5" value="55" />
+                </div>
+                <div class="slider-item">
+                  <label><span>Deblur / Detail Recovery</span><span id="deblurVal">45%</span></label>
+                  <input id="deblurSlider" type="range" min="0" max="100" step="5" value="45" />
+                </div>
               </div>
+              <label class="check-line">
+                <input id="bgCleanCheck" type="checkbox" checked />
+                <span>Background cleanup (softens/lightens clutter behind the item — not true object removal)</span>
+              </label>
+              <label class="check-line">
+                <input id="deblurCheck" type="checkbox" checked />
+                <span>Deblur detail recovery (sharpens soft edges — cannot invent focus that was never captured)</span>
+              </label>
               <label class="check-line">
                 <input id="autoWbCheck" type="checkbox" checked />
                 <span>Auto White Balance (fixes yellow indoor lighting)</span>
@@ -878,27 +894,27 @@
       bundle3: {
         label: "3 Photo Rescue Bundle",
         basePrice: 15,
-        preset: { exp: 20, con: 18, shad: 40, high: 20, vib: 20, warm: 2, usm: 55, vig: 10, autoWb: true }
+        preset: { exp: 20, con: 18, shad: 40, high: 20, vib: 20, warm: 2, usm: 35, vig: 10, autoWb: true, bgClean: true, bgStrength: 55, deblur: true, deblurStrength: 45 }
       },
       seller: {
         label: "Item Seller Boost",
         basePrice: 15,
-        preset: { exp: 12, con: 14, shad: 25, high: 15, vib: 22, warm: 2, usm: 50, vig: 15, autoWb: true }
+        preset: { exp: 12, con: 14, shad: 25, high: 15, vib: 22, warm: 2, usm: 35, vig: 15, autoWb: true, bgClean: true, bgStrength: 60, deblur: true, deblurStrength: 45 }
       },
       macro: {
         label: "Macro Focus Stack",
         basePrice: 20,
-        preset: { exp: 8, con: 16, shad: 20, high: 10, vib: 18, warm: 0, usm: 70, vig: 10, autoWb: true }
+        preset: { exp: 8, con: 16, shad: 20, high: 10, vib: 18, warm: 0, usm: 45, vig: 10, autoWb: true, bgClean: false, bgStrength: 35, deblur: true, deblurStrength: 60 }
       },
       realestate: {
         label: "Real Estate Polish",
         basePrice: 35,
-        preset: { exp: 16, con: 12, shad: 45, high: 30, vib: 16, warm: 4, usm: 40, vig: 8, autoWb: true }
+        preset: { exp: 16, con: 12, shad: 45, high: 30, vib: 16, warm: 4, usm: 30, vig: 8, autoWb: true, bgClean: true, bgStrength: 30, deblur: true, deblurStrength: 35 }
       },
       rescue: {
         label: "Everyday Photo Rescue",
         basePrice: 10,
-        preset: { exp: 20, con: 18, shad: 40, high: 20, vib: 20, warm: 2, usm: 55, vig: 10, autoWb: true }
+        preset: { exp: 20, con: 18, shad: 40, high: 20, vib: 20, warm: 2, usm: 35, vig: 10, autoWb: true, bgClean: true, bgStrength: 55, deblur: true, deblurStrength: 45 }
       }
     };
 
@@ -939,6 +955,10 @@
       usm: 50,
       vig: 15,
       autoWb: true,
+      bgClean: true,
+      bgStrength: 60,
+      deblur: true,
+      deblurStrength: 45,
       trueStack: true
     };
 
@@ -1277,6 +1297,128 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     }
 
     /* ---------------- Pro Pixel Enhancement Engine ---------------- */
+    /* PHOTO_QUALITY_HELPERS_START */
+    function boxBlurRGBA(src, w, h, radius) {
+      // Sliding-window separable box blur: O(w*h) at any radius, so the
+      // 2000px paid render stays usable on a phone.
+      const r = Math.max(1, Math.round(radius));
+      const tmp = new Float32Array(src.length);
+      const out = new Uint8ClampedArray(src.length);
+      for (let y = 0; y < h; y++) {
+        let sr=0, sg=0, sb=0;
+        for (let k=-r;k<=r;k++){ const i=(y*w+Math.min(w-1,Math.max(0,k)))*4; sr+=src[i]; sg+=src[i+1]; sb+=src[i+2]; }
+        const n=2*r+1;
+        for (let x = 0; x < w; x++) {
+          const o=(y*w+x)*4; tmp[o]=sr/n; tmp[o+1]=sg/n; tmp[o+2]=sb/n; tmp[o+3]=255;
+          const iOut=(y*w+Math.max(0,x-r))*4, iIn=(y*w+Math.min(w-1,x+r+1))*4;
+          sr+=src[iIn]-src[iOut]; sg+=src[iIn+1]-src[iOut+1]; sb+=src[iIn+2]-src[iOut+2];
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        let sr=0, sg=0, sb=0;
+        for (let k=-r;k<=r;k++){ const i=(Math.min(h-1,Math.max(0,k))*w+x)*4; sr+=tmp[i]; sg+=tmp[i+1]; sb+=tmp[i+2]; }
+        const n=2*r+1;
+        for (let y = 0; y < h; y++) {
+          const o=(y*w+x)*4; out[o]=sr/n; out[o+1]=sg/n; out[o+2]=sb/n; out[o+3]=255;
+          const iOut=(Math.max(0,y-r)*w+x)*4, iIn=(Math.min(h-1,y+r+1)*w+x)*4;
+          sr+=tmp[iIn]-tmp[iOut]; sg+=tmp[iIn+1]-tmp[iOut+1]; sb+=tmp[iIn+2]-tmp[iOut+2];
+        }
+      }
+      return out;
+    }
+    function blurMask(mask, w, h, radius) {
+      const r=Math.max(1,Math.round(radius)); const tmp=new Float32Array(mask.length); const out=new Float32Array(mask.length); const n=2*r+1;
+      for(let y=0;y<h;y++){let s=0;for(let k=-r;k<=r;k++)s+=mask[y*w+Math.min(w-1,Math.max(0,k))];
+        for(let x=0;x<w;x++){tmp[y*w+x]=s/n;s+=mask[y*w+Math.min(w-1,x+r+1)]-mask[y*w+Math.max(0,x-r)];}}
+      for(let x=0;x<w;x++){let s=0;for(let k=-r;k<=r;k++)s+=tmp[Math.min(h-1,Math.max(0,k))*w+x];
+        for(let y=0;y<h;y++){out[y*w+x]=s/n;s+=tmp[Math.min(h-1,y+r+1)*w+x]-tmp[Math.max(0,y-r)*w+x];}}
+      return out;
+    }
+    function estimateNoiseRGBA(data,w,h){
+      const vals=[];
+      for(let y=1;y<h-1;y+=2) for(let x=1;x<w-1;x+=2){
+        const i=(y*w+x)*4, lum=(data[i]+data[i+1]+data[i+2])/3;
+        const lap=Math.abs(4*lum-((data[i-4]+data[i-3]+data[i-2])/3)-((data[i+4]+data[i+5]+data[i+6])/3)-((data[i-w*4]+data[i-w*4+1]+data[i-w*4+2])/3)-((data[i+w*4]+data[i+w*4+1]+data[i+w*4+2])/3));
+        vals.push(lap);
+      }
+      vals.sort((a,b)=>a-b);
+      const median=vals.length?vals[Math.floor(vals.length/2)]:0;
+      return Math.min(18, Math.max(0.8, median*0.55));
+    }
+    function applyDeblurRGBA(data,w,h,strengthPct,subjectMask){
+      const strength=Math.max(0,Math.min(100,strengthPct))/100;
+      if(strength<=0||w<5||h<5) return data;
+      const src=new Uint8ClampedArray(data);
+      const blur1=boxBlurRGBA(src,w,h,1);
+      const blur3=boxBlurRGBA(src,w,h,3);
+      const noise=estimateNoiseRGBA(src,w,h);
+      const gain=(0.75+2.45*strength)*(noise>9?0.55:noise>5?0.78:1);
+      const halo=16+22*strength;
+      for(let i=0;i<data.length;i+=4){
+        const maskWeight=subjectMask?0.18+0.82*subjectMask[i/4]:1;
+        for(let c=0;c<3;c++){
+          const j=i+c;
+          const fine=src[j]-blur1[j];
+          const coarse=blur1[j]-blur3[j];
+          const soft=(v,t)=>Math.sign(v)*Math.max(0,Math.abs(v)-t);
+          let detail=soft(fine,noise*0.35)*1.0+soft(coarse,noise*0.18)*1.05;
+          detail=Math.max(-halo,Math.min(halo,detail*gain*maskWeight));
+          data[j]=src[j]+detail;
+        }
+      }
+      return data;
+    }
+    function subjectMaskRGBA(data,w,h){
+      const src=data;
+      // Border palette: average each edge band; background likely resembles an edge.
+      const edges=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]];
+      const band=Math.max(2,Math.round(Math.min(w,h)*0.045));
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+        const e=y<band?0:y>=h-band?1:x<band?2:x>=w-band?3:-1; if(e<0) continue;
+        const i=(y*w+x)*4; edges[e][0]+=src[i];edges[e][1]+=src[i+1];edges[e][2]+=src[i+2];edges[e][3]++;
+      }
+      const palette=edges.filter(e=>e[3]).map(e=>[e[0]/e[3],e[1]/e[3],e[2]/e[3]]);
+      let mask=new Float32Array(w*h); // 1 = likely subject, 0 = likely background
+      const cx=w/2, cy=h/2, sx=w*0.36, sy=h*0.40;
+      for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+        const i=(y*w+x)*4;
+        let minDist=1e9;
+        for(const p of palette){const d=Math.hypot(src[i]-p[0],src[i+1]-p[1],src[i+2]-p[2]); if(d<minDist)minDist=d;}
+        const colorSubject=Math.min(1,Math.max(0,(minDist-28)/95));
+        const dx=(x-cx)/sx, dy=(y-cy)/sy;
+        const center=Math.exp(-(dx*dx+dy*dy)*1.15);
+        // Strong center protection; edge-colored clutter away from center is background.
+        mask[y*w+x]=Math.min(1, center*0.84 + colorSubject*(0.12+0.48*center));
+      }
+      mask=blurMask(mask,w,h,Math.max(2,Math.round(Math.min(w,h)*0.012)));
+      mask=blurMask(mask,w,h,Math.max(2,Math.round(Math.min(w,h)*0.012)));
+      return mask;
+    }
+    function applyBackgroundCleanupRGBA(data,w,h,strengthPct,precomputedMask){
+      const strength=Math.max(0,Math.min(100,strengthPct))/100;
+      if(strength<=0||w<16||h<16) return data;
+      const src=new Uint8ClampedArray(data);
+      const mask=precomputedMask||subjectMaskRGBA(src,w,h);
+      const soft=boxBlurRGBA(src,w,h,Math.max(4,Math.round(Math.min(w,h)*0.028)));
+      const softer=boxBlurRGBA(src,w,h,Math.max(8,Math.round(Math.min(w,h)*0.07)));
+      for(let p=0;p<w*h;p++){
+        const i=p*4;
+        const bgAmt=(1-mask[p])*strength;
+        if(bgAmt<0.01) continue;
+        for(let c=0;c<3;c++){
+          // Conservative clutter reduction: replace high-frequency background
+          // detail with a soft, desaturated, gently lifted version.
+          let bg=soft[i+c]*0.25+softer[i+c]*0.75;
+          const gray=(softer[i]+softer[i+1]+softer[i+2])/3;
+          bg=bg*0.22+gray*0.78;
+          bg=bg*0.72+242*0.28; // lighten toward a clean listing backdrop
+          data[i+c]=src[i+c]*(1-bgAmt)+bg*bgAmt;
+        }
+      }
+      return data;
+    }
+    /* PHOTO_QUALITY_HELPERS_END */
+
     function applyProEnhancement(framedCanvas) {
       const w = framedCanvas.width;
       const h = framedCanvas.height;
@@ -1369,6 +1511,13 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
         data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
         data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
       }
+
+      // 3a. Background cleanup first (subject-preserving heuristic), then
+      // noise-aware multi-scale deblur. Both run identically for the
+      // watermarked preview and the paid render; preview stays downscaled.
+      const subjectMask = (editState.bgClean || editState.deblur) ? subjectMaskRGBA(data, w, h) : null;
+      if (editState.bgClean) applyBackgroundCleanupRGBA(data, w, h, editState.bgStrength, subjectMask);
+      if (editState.deblur) applyDeblurRGBA(data, w, h, editState.deblurStrength, subjectMask);
 
       // 3. Real Unsharp Mask (3x3 Gaussian blur subtraction)
       const usmStrength = (editState.usm / 100) * 1.15;
@@ -1508,6 +1657,12 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       document.getElementById("usmVal").textContent = `${editState.usm}%`;
       document.getElementById("vigSlider").value = editState.vig;
       document.getElementById("vigVal").textContent = `${editState.vig}%`;
+      document.getElementById("bgSlider").value = editState.bgStrength;
+      document.getElementById("bgVal").textContent = `${editState.bgStrength}%`;
+      document.getElementById("deblurSlider").value = editState.deblurStrength;
+      document.getElementById("deblurVal").textContent = `${editState.deblurStrength}%`;
+      document.getElementById("bgCleanCheck").checked = !!editState.bgClean;
+      document.getElementById("deblurCheck").checked = !!editState.deblur;
       document.getElementById("autoWbCheck").checked = editState.autoWb;
       document.getElementById("trueStackCheck").checked = editState.trueStack;
 
@@ -1745,13 +1900,13 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
       splitSlider.value = 15;
       updateSplit();
       document.getElementById("previewMeta").innerHTML =
-        `✨ <strong>Instant Glow-Up applied</strong> for ${MODE_CONFIG[currentMode].label} (Auto White Balance + Shadow Lift + Unsharp Mask).`;
+        `✨ <strong>Instant Glow-Up applied</strong> for ${MODE_CONFIG[currentMode].label} (Auto White Balance + Background Cleanup + Deblur + Shadow Lift).`;
     });
 
     document.getElementById("resetEditsBtn").addEventListener("click", () => {
       Object.assign(editState, {
         zoom: 1.0, panX: 0, panY: 0, rot90: 0, angle: 0, flipH: false, flipV: false,
-        exp: 0, con: 0, shad: 0, high: 0, vib: 0, warm: 0, usm: 0, vig: 0, autoWb: false
+        exp: 0, con: 0, shad: 0, high: 0, vib: 0, warm: 0, usm: 0, vig: 0, autoWb: false, bgClean: false, bgStrength: 0, deblur: false, deblurStrength: 0
       });
       syncControlsFromState();
       renderEditorNow(720);
@@ -1792,7 +1947,17 @@ ${notes ? `• Notes: ${notes}\n` : ""}Message if you have questions or want to 
     bindSlider("warmSlider", "warm");
     bindSlider("usmSlider", "usm");
     bindSlider("vigSlider", "vig");
+    bindSlider("bgSlider", "bgStrength");
+    bindSlider("deblurSlider", "deblurStrength");
 
+    document.getElementById("bgCleanCheck").addEventListener("change", e => {
+      editState.bgClean = e.target.checked;
+      renderEditorNow(720);
+    });
+    document.getElementById("deblurCheck").addEventListener("change", e => {
+      editState.deblur = e.target.checked;
+      renderEditorNow(720);
+    });
     document.getElementById("autoWbCheck").addEventListener("change", e => {
       editState.autoWb = e.target.checked;
       renderEditorNow(720);
